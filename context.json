@@ -614,5 +614,15 @@
       ]
     ],
     "reason": "音が届く範囲。武器や呪文の射程ではない"
+  },
+  "DND5ECOMBAT.Reglage.actorMenuHudTarget.Nom": {
+    "match": [
+      "Target",
+      "目標に指定",
+      [
+        "目標"
+      ]
+    ],
+    "reason": "トークンを目標に指定するボタン。操作名"
   }
 }
