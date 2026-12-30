@@ -1,0 +1,8 @@
+upstream/
+review.json
+__pycache__/
+*.zip
+audit-report.json
+
+proof-errors.log
+proof.jsonl

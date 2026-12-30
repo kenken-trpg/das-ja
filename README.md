@@ -1,0 +1,40 @@
+# DAS 日本語化 0.3.0
+
+[Darshyne’s Automation Suite](https://darshyne.github.io/) 向けの非公式日本語パック。Foundry VTT 14 用です。機械翻訳を含む試験版で、用語や文脈の校正、実機検証は未完了です。
+
+## 導入
+
+1. Foundryを停止して、ユーザーデータ内の Data/modules/das-ja フォルダーにZIPの中身を展開します。直下に module.json があることを確認してください。
+2. 利用するDAS本体とその依存モジュールを別途導入し、Foundryを起動します。
+3. 表示言語を日本語に設定し、ワールドのモジュール管理で「Darshyne’s Automation Suite 日本語化」と利用するDASを有効にして再読み込みします。
+4. 設定画面と戦闘中のダイアログを確認します。解除するには日本語化モジュールを無効にします。
+
+## 範囲
+
+[上流](https://github.com/Darshyne) の Core 0.310.0、Combat UI 0.46.0、Animations 0.21.0、Homebrew 0.7.0、Loot & Trade 0.29.1、Shadows & Ambience 0.17.0 の module/lang/en.json を統合。公開サイト、ソースに直接書かれた文言、他モジュールやシステムのデータは対象外です。固有名詞や略号は英字が残ります。上流の著作権表示は LICENSE に収録しています。
+
+## 開発
+
+sources.json の各キーに対応する https://github.com/Darshyne/ 以下のリポジトリを upstream/キー名 に取得し、記録されたコミットに合わせます。Python 3 で python3 build.py を実行するとキー、変数、タグ、原文のまま残した項目を検査します。review.json が検査用に生成されます。
+
+cache.jsonl は下訳、terms.json は優先訳です。❶などは原文に現れる変数等の順番を表します。優先訳を編集後、python3 build.py --sync で lang/ja.json と sources.json を再生成します。生成物への直接編集は上書きされます。原文維持の変更は review.json と allowed.json の差分を確認してください。
+
+新規文の下訳には英日翻訳データ導入済みの macOS 26 で swiftc translate.swift -o /private/tmp/das-translate を実行後、python3 build.py --translate --sync を使います。
+
+## 0.2.0 の検証と更新
+
+ZIPには compat.mjs も含まれます。更新時は module.json とともに展開してください。Foundry 14.365 が展開時に除外する末尾 prototype の罠関連3件を、日本語で Loot & Trade が有効なときだけ完全なキー名で登録します。
+
+文脈別の訳は overrides.json に完全なキー名で記入します。優先順は overrides.json、terms.json、cache.jsonl です。再生成後は以下を実行します。
+
+- `python3 build.py` で原文との整合性と生成結果を検証します。
+- `node foundry-test.mjs` でローカルの Foundry の言語処理を切り出し、変数展開と補正の有効条件を検査します。必要なら FOUNDRY_APP に Resources/app の絶対パスを指定します。ワールドの起動や画面表示は検査しません。
+- `python3 audit.py` は隣接する dnd5e と dnd5eja を参照し、訳語の差異と直接記述された文言の候補を audit-report.json に出力します。静的検索は通知、表示属性、テンプレートなど一部の記法が対象です。表記差や同音異義語も含むため、候補は個別に確認してください。
+
+## 0.3.0 の用語管理
+
+dnd5eja の言語ファイルと2024年版の呪文、クラス、特技、出自を参照しています。terms.json は原文単位の共通訳、terminology.json は文章内の表記統一、overrides.json は最優先の個別訳です。個別訳には自動置換を適用しません。
+
+英語原文全体が一致する項目のうち、同じ語でも操作や対象によって訳が異なる場合は context.json に原文、現行訳、参照訳、理由を記録します。例えば Save は設定画面で「保存」、戦闘中の判定で「セーヴ」です。Fire は矢弾の操作で「射撃」、延焼設定で「火」です。
+
+更新時は `python3 build.py --sync` の後に `python3 audit.py` と `node foundry-test.mjs` を実行します。参照候補や訳文が変わると監査が失敗するので、audit-report.json の pending と stale を確認します。原文全体が一致しない長文や同じ文に複数の用語を含む説明は別途校正が必要です。

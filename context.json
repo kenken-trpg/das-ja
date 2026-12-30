@@ -1,0 +1,465 @@
+{
+  "DARSHANIM.Sources.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DARSHANIM.Precast.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DDU.Bar.Tab.common": {
+    "match": [
+      "Common",
+      "共通",
+      [
+        "コモン",
+        "共通語"
+      ]
+    ],
+    "reason": "共通タブ。言語名や希少度ではない"
+  },
+  "DDU.Settings.softPath.flat": {
+    "match": [
+      "Flat",
+      "単色",
+      [
+        "平目",
+        "手動"
+      ]
+    ],
+    "reason": "経路の塗り方"
+  },
+  "DDU.Theme.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DDU.Theme.Token.light-dark": {
+    "match": [
+      "Darkness",
+      "闇",
+      [
+        "ダークネス"
+      ]
+    ],
+    "reason": "照明の明るさ区分"
+  },
+  "DDU.Layout.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DDU.Pack.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DHB.Bouton.Enregistrer": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DHB.Condition.Non": {
+    "match": [
+      "not",
+      "否定",
+      [
+        "でない"
+      ]
+    ],
+    "reason": "論理演算子"
+  },
+  "DHB.Verdict.Avance": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DHB.Coller.Pas": {
+    "match": [
+      "not",
+      "否定",
+      [
+        "でない"
+      ]
+    ],
+    "reason": "論理演算子"
+  },
+  "DHB.Coller.Duree.round": {
+    "match": [
+      "Rounds",
+      "ラウンド",
+      [
+        "ﾗｳﾝﾄﾞ"
+      ]
+    ],
+    "reason": "全角カナで統一"
+  },
+  "DHB.Bibliotheque.Tri.origin": {
+    "match": [
+      "Origin",
+      "出所",
+      [
+        "発生源"
+      ]
+    ],
+    "reason": "自作、パック、ワールドの区別"
+  },
+  "DHB.Bibliotheque.Colonne.Origine": {
+    "match": [
+      "Origin",
+      "出所",
+      [
+        "発生源"
+      ]
+    ],
+    "reason": "自作、パック、ワールドの区別"
+  },
+  "DHB.Creature.AvanceTitre": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DHB.Animation.Groupe.wall": {
+    "match": [
+      "Walls",
+      "壁",
+      [
+        "ウォール"
+      ]
+    ],
+    "reason": "壁のアニメーション分類"
+  },
+  "DHB.Animation.Avance.Titre": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DHB.EtatMaison.Avance.Titre": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DLO.Steal.Difficulty.medium": {
+    "match": [
+      "Medium",
+      "普通",
+      [
+        "中型",
+        "中装鎧"
+      ]
+    ],
+    "reason": "盗みの難易度"
+  },
+  "DLO.Merchant.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DLO.Macro.ConvertItemPiles.ColumnGoods": {
+    "match": [
+      "Goods",
+      "商品",
+      [
+        "物資"
+      ]
+    ],
+    "reason": "商店の商品"
+  },
+  "DLO.MechanismZone.Actions.Mode.play": {
+    "match": [
+      "Play",
+      "再生",
+      [
+        "プレイ"
+      ]
+    ],
+    "reason": "音声の再生"
+  },
+  "DLO.TrapEditor.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DLO.SimpleTrap.Dc": {
+    "match": [
+      "DC",
+      "難易度",
+      [
+        "難"
+      ]
+    ],
+    "reason": "難易度の略記を展開"
+  },
+  "DND5ECOMBAT.Munitions.Tirer": {
+    "match": [
+      "Fire",
+      "射撃",
+      [
+        "[火]"
+      ]
+    ],
+    "reason": "矢弾の射撃操作"
+  },
+  "DND5ECOMBAT.Lumiere.dark.Nom": {
+    "match": [
+      "Darkness",
+      "闇",
+      [
+        "ダークネス"
+      ]
+    ],
+    "reason": "照明の明るさ区分"
+  },
+  "DND5ECOMBAT.Lumiere.dark.Bas": {
+    "match": [
+      "Darkness",
+      "闇",
+      [
+        "ダークネス"
+      ]
+    ],
+    "reason": "照明の明るさ区分"
+  },
+  "DND5ECOMBAT.Signalement.Enregistrer": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DND5ECOMBAT.Repousser": {
+    "match": [
+      "Push",
+      "押し出し",
+      [
+        "押し出し (Push)"
+      ]
+    ],
+    "reason": "押し出す操作や効果"
+  },
+  "DND5ECOMBAT.Bottes.Enregistrer": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DND5ECOMBAT.AideTest.Titre": {
+    "match": [
+      "Aid",
+      "援護",
+      [
+        "エイド"
+      ]
+    ],
+    "reason": "判定に対する援護"
+  },
+  "DND5ECOMBAT.Recette.retaliation.Nom": {
+    "match": [
+      "Retaliation",
+      "報復",
+      [
+        "反撃の一発"
+      ]
+    ],
+    "reason": "反撃時の汎用ダメージ効果"
+  },
+  "DND5ECOMBAT.Recette.Categorie.defense": {
+    "match": [
+      "Defense",
+      "防御",
+      [
+        "戦闘スタイル：防御"
+      ]
+    ],
+    "reason": "防御効果の分類"
+  },
+  "DND5ECOMBAT.Recette.Valeur.push": {
+    "match": [
+      "Push",
+      "押し出し",
+      [
+        "押し出し (Push)"
+      ]
+    ],
+    "reason": "押し出す操作や効果"
+  },
+  "DND5ECOMBAT.Factions.Enregistrer": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DND5ECOMBAT.Menu.Atterrir": {
+    "match": [
+      "Land",
+      "着地",
+      [
+        "陸"
+      ]
+    ],
+    "reason": "飛行からの着地"
+  },
+  "DND5ECOMBAT.Reglages.Vue.Avance": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DND5ECOMBAT.Reglages.Vue.Etiquette.advanced": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DND5ECOMBAT.Reglages.Onglet.advanced": {
+    "match": [
+      "Advanced",
+      "詳細設定",
+      [
+        "高度"
+      ]
+    ],
+    "reason": "詳細設定画面"
+  },
+  "DND5ECOMBAT.Reglages.Enregistrer": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DND5ECOMBAT.JetGroupe.DD": {
+    "match": [
+      "DC",
+      "難易度",
+      [
+        "難"
+      ]
+    ],
+    "reason": "難易度の略記を展開"
+  },
+  "DND5ECOMBAT.Attente.Forcer": {
+    "match": [
+      "Force",
+      "強制実行",
+      [
+        "[力場]"
+      ]
+    ],
+    "reason": "処理の強制実行"
+  },
+  "DND5ECOMBAT.Reglages.Groupe.fire": {
+    "match": [
+      "Fire",
+      "火",
+      [
+        "[火]"
+      ]
+    ],
+    "reason": "火災ルールの設定分類"
+  },
+  "DND5E_LUMIERE.Transitions.Save": {
+    "match": [
+      "Save",
+      "保存",
+      [
+        "セーヴ"
+      ]
+    ],
+    "reason": "設定などを保存する操作"
+  },
+  "DND5E_LUMIERE.SettingsWindow.Tab.vision": {
+    "match": [
+      "Vision",
+      "視覚",
+      [
+        "感覚"
+      ]
+    ],
+    "reason": "視覚の設定画面"
+  }
+}

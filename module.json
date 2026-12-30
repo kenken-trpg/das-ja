@@ -1,0 +1,21 @@
+{
+  "id": "das-ja",
+  "title": "Darshyne’s Automation Suite 日本語化",
+  "description": "DASの6モジュールに日本語表示を追加する非公式言語パックです。機械翻訳を含みます。",
+  "version": "0.3.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "languages": [
+    {
+      "lang": "ja",
+      "name": "日本語",
+      "path": "lang/ja.json"
+    }
+  ],
+  "license": "LICENSE",
+  "esmodules": [
+    "compat.mjs"
+  ]
+}
