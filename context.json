@@ -325,12 +325,12 @@
   "DND5ECOMBAT.Recette.retaliation.Nom": {
     "match": [
       "Retaliation",
-      "報復",
+      "反撃",
       [
         "反撃の一発"
       ]
     ],
-    "reason": "反撃時の汎用ダメージ効果"
+    "reason": "効果の分類。特徴名ではない"
   },
   "DND5ECOMBAT.Recette.Categorie.defense": {
     "match": [
@@ -461,5 +461,158 @@
       ]
     ],
     "reason": "視覚の設定画面"
+  },
+  "DDU.Portrait.Tier.critical": {
+    "match": [
+      "Critical",
+      "瀕死",
+      [
+        "クリティカル"
+      ]
+    ],
+    "reason": "残りHPの段階。クリティカル・ヒットではない"
+  },
+  "DDU.Settings.friezeAutoSelectGM.all": {
+    "match": [
+      "All",
+      "全員",
+      [
+        "全て"
+      ]
+    ],
+    "reason": "対象となる戦闘参加者全員"
+  },
+  "DDU.SettingsWindow.Tab.party": {
+    "match": [
+      "Party",
+      "パーティー",
+      [
+        "パーティ"
+      ]
+    ],
+    "reason": "長音付きに統一"
+  },
+  "DDU.Layout.Party": {
+    "match": [
+      "Party",
+      "パーティー",
+      [
+        "パーティ"
+      ]
+    ],
+    "reason": "長音付きに統一"
+  },
+  "DDU.Layout.Size": {
+    "match": [
+      "Size",
+      "大きさ",
+      [
+        "サイズ"
+      ]
+    ],
+    "reason": "画面表示の拡大率。クリーチャーのサイズではない"
+  },
+  "DHB.Coller.Champ.scaling": {
+    "match": [
+      "Scaling",
+      "レベルによる強化",
+      [
+        "スケーリング",
+        "スケール"
+      ]
+    ],
+    "reason": "呪文などの強化内容"
+  },
+  "DHB.Reglages.Bibliotheque.Nom": {
+    "match": [
+      "Library",
+      "ライブラリ",
+      [
+        "図書館"
+      ]
+    ],
+    "reason": "作成物の一覧。建物ではない"
+  },
+  "DLO.TrapDelete.Type.RegionBehavior": {
+    "match": [
+      "Behavior",
+      "動作",
+      [
+        "行動"
+      ]
+    ],
+    "reason": "Foundryのリージョンの動作"
+  },
+  "DND5ECOMBAT.Rangees.Sauvegardes": {
+    "match": [
+      "{ability} Saving Throws",
+      "{ability}セーヴィング･スロー",
+      [
+        "{ability}セーヴィング・スロー"
+      ]
+    ],
+    "reason": "中黒を他の項目と統一"
+  },
+  "DND5ECOMBAT.Recette.Champ.mode": {
+    "match": [
+      "Mode",
+      "方式",
+      [
+        "モード",
+        "種別"
+      ]
+    ],
+    "reason": "効果の適用方式"
+  },
+  "DND5ECOMBAT.Macro.RepairPhbEffects.Repair": {
+    "match": [
+      "Repair",
+      "修復",
+      [
+        "修理"
+      ]
+    ],
+    "reason": "データの修復。道具の修理ではない"
+  },
+  "DND5ECOMBAT.Macro.RepairItems.Repair": {
+    "match": [
+      "Repair",
+      "修復",
+      [
+        "修理"
+      ]
+    ],
+    "reason": "データの修復。道具の修理ではない"
+  },
+  "DND5ECOMBAT.Macro.RepairCreatures.Repair": {
+    "match": [
+      "Repair",
+      "修復",
+      [
+        "修理"
+      ]
+    ],
+    "reason": "データの修復。道具の修理ではない"
+  },
+  "DND5E_LUMIERE.Transitions.Duration": {
+    "match": [
+      "Duration",
+      "長さ",
+      [
+        "効果時間",
+        "持続時間"
+      ]
+    ],
+    "reason": "演出の再生時間"
+  },
+  "DND5E_LUMIERE.SoundConfig.Radius": {
+    "match": [
+      "Range",
+      "聞こえる範囲",
+      [
+        "射程"
+      ]
+    ],
+    "reason": "音が届く範囲。武器や呪文の射程ではない"
   }
 }

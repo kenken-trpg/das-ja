@@ -1,4 +1,4 @@
-# DAS 日本語化 0.3.0
+# DAS 日本語化 0.4.0
 
 [Darshyne’s Automation Suite](https://darshyne.github.io/) 向けの非公式日本語パック。Foundry VTT 14 用です。機械翻訳を含む試験版で、用語や文脈の校正、実機検証は未完了です。
 
@@ -38,3 +38,11 @@ dnd5eja の言語ファイルと2024年版の呪文、クラス、特技、出�
 英語原文全体が一致する項目のうち、同じ語でも操作や対象によって訳が異なる場合は context.json に原文、現行訳、参照訳、理由を記録します。例えば Save は設定画面で「保存」、戦闘中の判定で「セーヴ」です。Fire は矢弾の操作で「射撃」、延焼設定で「火」です。
 
 更新時は `python3 build.py --sync` の後に `python3 audit.py` と `node foundry-test.mjs` を実行します。参照候補や訳文が変わると監査が失敗するので、audit-report.json の pending と stale を確認します。原文全体が一致しない長文や同じ文に複数の用語を含む説明は別途校正が必要です。
+
+## 0.4.0 の校正と用語規則
+
+Combat UI、Animations、Shadows & Ambience は表示文言をほぼすべて見直しました。Core、Loot & Trade、Homebrew は46文字以下の短い文言を中心に見直しています。長い設定説明と更新履歴（Nouveautes）には、用語だけを統一した機械翻訳が残っています。
+
+glossary.json は `[原文の正規表現, 訳文の正規表現, 置換後]` の一覧です。原文が一致した項目だけに、上から順に適用します。変数、タグ、URLは置換しません。cache.jsonl と terms.json の訳に適用し、overrides.json には適用しません。
+
+Core は、バージョン番号が 0.310.0 のまま更新された上流のコミットに追随しています。正確なコミットは sources.json を参照してください。

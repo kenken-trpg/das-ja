@@ -58,6 +58,18 @@ for (const [key, expected] of Object.entries({
   'DLO.TrapEditor.MinSize.med':'中型',
   'DDU.Frieze.CR':'脅威度{cr}',
   'DDU.Budget.Bonus':'ボーナスアクション',
-  'DND5ECOMBAT.Retour.JetMort':'死亡セーヴ'
+  'DND5ECOMBAT.Retour.JetMort':'死亡セーヴ',
+  'DLO.TrapDelete.Type.RegionBehavior':'動作',
+  'DDU.Frieze.Menu.ClearInitiative':'イニシアチブを消去',
+  'DDU.WeaponSets.Off':'逆の手',
+  'DND5ECOMBAT.Mort.DejaLance':'{name}はこのターンの死亡セーヴをすでにロールしています。'
 })) assert.equal(i18n.localize(key), expected, key);
+// Mistranslations that glossary.json and terms.json must keep out of the output.
+const all=Object.entries(i18nStrings(JSON.parse(context.json)));
+function i18nStrings(obj,prefix='',out={}){
+  for(const [k,v] of Object.entries(obj)) typeof v==='object' ? i18nStrings(v,prefix+k+'.',out) : out[prefix+k]=v;
+  return out;
+}
+for(const bad of [/俳優/,/生き物/,/トラップ/,/ターゲット/,/スプライトスロット/,/コンピendium/,/自動化化/,/マスタリー度/])
+  assert.deepEqual(all.filter(([,v])=>bad.test(v)).map(([k])=>k),[],String(bad));
 console.log('Terminology regression checks passed');

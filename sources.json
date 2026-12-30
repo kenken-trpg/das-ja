@@ -17,7 +17,7 @@
   },
   "dnd5e-combat": {
     "version": "0.310.0",
-    "commit": "c6480bffc4568f931a3fdc3676ef69e9ac563e61"
+    "commit": "65d6ded66379b6a33d9a7b869bebd9245069af0d"
   },
   "dnd5e-lumiere": {
     "version": "0.17.0",

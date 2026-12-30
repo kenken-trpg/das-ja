@@ -55,9 +55,16 @@ def merge(dest,src):
 
 overrides=read('overrides.json')
 terminology=read('terminology.json')
+# [source regex, translation regex, replacement]: applied in order, only when the English matches.
+glossary=[(re.compile(s,re.S),re.compile(t),new) for s,t,new in read('glossary.json')]
 def normalize(source,text):
     for old,new in terminology.items():
         text=text.replace(old,new)
+    for when,wrong,new in glossary:
+        if when.search(source):
+            # Leave placeholders, tags and URLs alone.
+            text=''.join(part if i%2 else wrong.sub(new,part)
+                         for i,part in enumerate(re.split('('+pattern.pattern+')',text)))
     if 'difficult terrain' in source.lower():
         text=re.sub('(?<!移動)困難な地形','移動困難な地形',text)
     if re.search(r'\bReactions?\b',source):
