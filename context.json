@@ -54,12 +54,12 @@
   "DDU.Theme.Token.light-dark": {
     "match": [
       "Darkness",
-      "闇",
+      "暗闇",
       [
         "ダークネス"
       ]
     ],
-    "reason": "照明の明るさ区分"
+    "reason": "呪文名ではなく明るさの段階を指すため。"
   },
   "DDU.Layout.Save": {
     "match": [
@@ -265,22 +265,22 @@
   "DND5ECOMBAT.Lumiere.dark.Nom": {
     "match": [
       "Darkness",
-      "闇",
+      "暗闇",
       [
         "ダークネス"
       ]
     ],
-    "reason": "照明の明るさ区分"
+    "reason": "呪文名ではなく明るさの段階を指すため。"
   },
   "DND5ECOMBAT.Lumiere.dark.Bas": {
     "match": [
       "Darkness",
-      "闇",
+      "暗闇",
       [
         "ダークネス"
       ]
     ],
-    "reason": "照明の明るさ区分"
+    "reason": "呪文名ではなく明るさの段階を指すため。"
   },
   "DND5ECOMBAT.Signalement.Enregistrer": {
     "match": [
@@ -674,5 +674,65 @@
       ]
     ],
     "reason": "伝説的アクション・伝説的抵抗の欄。アイテムのレアリティではない"
+  },
+  "DDU.Bar.SpellLevel": {
+    "match": [
+      "Level {level}",
+      "{level}レベル",
+      [
+        "レベル{level}"
+      ]
+    ],
+    "reason": "呪文レベルはキャラクターレベルと区別して「1レベル」の語順にする。"
+  },
+  "DHB.Bibliotheque.Grouper": {
+    "match": [
+      "Group",
+      "グループ化",
+      [
+        "グループ"
+      ]
+    ],
+    "reason": "名詞ではなく、まとめる操作を指すため。"
+  },
+  "DHB.Creature.Section.traits": {
+    "match": [
+      "Trait",
+      "特徴",
+      [
+        "特性"
+      ]
+    ],
+    "reason": "データブロックの特徴欄を指すため。"
+  },
+  "DLO.TrapEditor.Lock.LockShort": {
+    "match": [
+      "Group",
+      "グループ化",
+      [
+        "グループ"
+      ]
+    ],
+    "reason": "名詞ではなく、まとめる操作を指すため。"
+  },
+  "DND5ECOMBAT.Restauration.Niveau": {
+    "match": [
+      "Level {level}",
+      "{level}レベル",
+      [
+        "レベル{level}"
+      ]
+    ],
+    "reason": "呪文レベルはキャラクターレベルと区別して「1レベル」の語順にする。"
+  },
+  "DND5ECOMBAT.ThemeFlottant.Sorte.duplicate": {
+    "match": [
+      "Duplicate",
+      "分身",
+      [
+        "複製"
+      ]
+    ],
+    "reason": "複製操作ではなく、《ミラー・イメージ》などの分身を指すため。"
   }
 }

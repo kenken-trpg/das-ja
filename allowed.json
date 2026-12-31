@@ -11,6 +11,8 @@
   ".DDU.Theme.Preset.bg3": "BG3",
   ".DHB.Paquet.Source.Moteur": "DAS · Core",
   ".DHB.Reglages.Titre": "DAS · Homebrew",
+  ".DHB.Verdict.Titre": "Homebrew",
+  ".DHB.Verdict.Bouton": "Homebrew",
   ".DHB.Verdict.Origine.engine": "DAS · Core",
   ".DHB.Lecture.Balisage.html": "HTML",
   ".DHB.Lecture.Balisage.markdown": "Markdown",
@@ -21,10 +23,8 @@
   ".DLO.Rewards.Tool": "XP",
   ".DLO.Rewards.Menu": "XP…",
   ".DLO.Rewards.Float": "+{xp} XP",
-  ".DLO.Rewards.Op": "XP « {name} »",
   ".DLO.TrapToken.Destructible.Sheet": "AC {ac} · {hp} HP",
   ".DLO.TrapToken.HpLeft": "{value}/{max} HP",
-  ".DND5ECOMBAT.Resave.Option": "{effect} ({item}, DC {dc})",
   ".DND5ECOMBAT.Toucher.CA": "AC",
   ".DND5ECOMBAT.Apercu.Bonus": "{cover} +{bonus} AC",
   ".DND5ECOMBAT.Debogueur.RoleMJ": "GM",
@@ -35,7 +35,5 @@
   ".DND5ECOMBAT.Reglages.JetAuto.npc": "NPC",
   ".DND5ECOMBAT.Heroique.RelancerDe": "d{faces}: {value} {type}",
   ".DND5ECOMBAT.File.MJ": "GM",
-  ".DND5ECOMBAT.Nouveautes.DeVers": "DAS · Core {from} → {to}",
-  ".DHB.Verdict.Titre": "Homebrew",
-  ".DHB.Verdict.Bouton": "Homebrew"
+  ".DND5ECOMBAT.Nouveautes.DeVers": "DAS · Core {from} → {to}"
 }
