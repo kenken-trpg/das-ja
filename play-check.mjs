@@ -1,10 +1,11 @@
 // Plays short scenes as GM and player in two headless sessions and checks what both screens say.
-// Usage: node play-check.mjs [part of a scenario name]   (Foundry must be running the das-ja-check world)
+// Usage: node play-check.mjs [parts of scenario names, comma-separated]   (Foundry must be running the das-ja-check world)
+// With DAS_FILM=folder, both screens are also filmed there, at a pace one can follow (for the manual).
 import fs from 'node:fs';
 import path from 'node:path';
 import {launch,allowedNames,sleep} from './chrome.mjs';
 const out='play-report', keep='play-restore.json';
-const filter=process.argv[2] ?? '';
+const filter=process.argv[2] ?? '', film=process.env.DAS_FILM;
 let stop=false;
 process.on('SIGINT',()=>{ if(!stop) console.error('中断します。ワールドを元に戻しています…'); stop=true; });
 
@@ -199,7 +200,7 @@ const scenarios={
 };
 
 async function main(chrome){
-  const names=Object.keys(scenarios).filter(n=>n.includes(filter));
+  const names=Object.keys(scenarios).filter(n=>filter.split(',').some(f=>n.includes(f)));
   if(!names.length) throw new Error('名前に一致する場面がありません');
   const [gmPage,plPage]=await Promise.all(['Gamemaster','確認プレイヤー'].map(chrome.join));
   const others=await gmPage.run(`game.users.filter(u=>u.active&&!['Gamemaster','確認プレイヤー'].includes(u.name)).map(u=>u.name)`);
@@ -248,8 +249,15 @@ async function main(chrome){
         for(const k of ['TOKEN_CREATE','ACTOR_CREATE']) p[k]=(p[k]??[]).filter(r=>r!==role).concat(${on}?[role]:[]);
         await game.settings.set('core','permissions',p);await P.wait(300)`)};
     for(const page of [gm,pl]) await page('await P.selfTest()');
+    if(film){
+      await gmPage.film(path.join(film,'gm'));
+      await plPage.film(path.join(film,'player'));
+      for(const page of [gm,pl]) await page('P.pace(2500)');
+    }
+    const cuts=[];
     for(const name of names){
       if(stop) break;
+      const from=Date.now();
       let error;
       try{
         await gm('await P.reset();await P.next()');
@@ -261,6 +269,7 @@ async function main(chrome){
       const list=[];
       for(const [who,page] of found) for(const f of await page('return P.result()')) list.push({...f,who});
       done++;
+      if(film){ cuts.push({name,from,to:Date.now()}); fs.writeFileSync(path.join(film,'cuts.json'),JSON.stringify(cuts)); }
       if(error || list.length){
         bad++;
         await gmPage.shot(path.join(out,name+' GM.png'));

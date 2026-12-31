@@ -6,12 +6,7 @@ The upstream working trees and the translations are left alone.
 import json,subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from build import normalize,overrides,read,render
-
-def flatten(d,p=''):
-    for k,v in d.items():
-        if isinstance(v,dict): yield from flatten(v,p+k+'.')
-        else: yield p+k,v
+from build import flatten,normalize,overrides,read,render
 
 def git(name,*args):
     result=subprocess.run(['git','-C','upstream/'+name,*args],capture_output=True,text=True)

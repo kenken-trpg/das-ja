@@ -1,13 +1,5 @@
 """Report candidate terms and literal UI strings for human review."""
-from build import Path, read, save, sources, re
-
-def flatten(obj,prefix=''):
-    for key,value in obj.items():
-        name=prefix+key
-        if isinstance(value,dict):
-            yield from flatten(value,name+'.')
-        elif isinstance(value,str):
-            yield name,value
+from build import Path, flatten, read, save, sources, re
 
 ref=Path('../dnd5eja')
 pairs={}
@@ -28,14 +20,17 @@ for pack in ('spells24','classes24','feats24','origins24'):
 output=dict(flatten(read('lang/ja.json')))
 report={}
 literal=[]
+hardcoded=re.compile(r"""(?:notifications\.(?:info|warn|error)\(|\.(?:textContent|innerText|title)\s*=\s*|(?:title|placeholder)=)["'`][A-Za-z]+[ ]+[a-zA-Z]|>[A-Za-z]+ [A-Za-z ]+<""")
 for module,data in sources.items():
     for k,s in flatten(data):
         if s in pairs and output[k] not in pairs[s]:
             report[k]=[s,output[k],sorted(pairs[s])]
     for p in (Path('upstream')/module/'module').rglob('*'):
         if p.suffix not in ('.mjs','.js','.hbs'): continue
-        for n,line in enumerate(p.read_text().splitlines(),1):
-            if re.search(r"""(?:notifications\.(?:info|warn|error)\(|\.(?:textContent|innerText|title)\s*=\s*|(?:title|placeholder)=)["'`][A-Za-z]+[ ]+[a-zA-Z]|>[A-Za-z]+ [A-Za-z ]+<""",line):
+        text=p.read_text()
+        if not hardcoded.search(text): continue   # most files: no need to go line by line
+        for n,line in enumerate(text.splitlines(),1):
+            if hardcoded.search(line):
                 literal.append([str(p),n,line.strip()[:180]])
 # Reopen a decision if the English, translation or reference choices change.
 context=read('context.json')

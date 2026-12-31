@@ -9,7 +9,8 @@ const world='das-ja-check';
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const local=f=>new URL(f,import.meta.url);
 
-/** Starts Chrome. `join(user)` logs a user in, each in a session of its own; `close()` ends it all. */
+/** Starts Chrome. `join(user)` logs a user in, each in a session of its own; `twin()` of that page opens the
+    same user's world in one more tab; `close()` ends it all. */
 export async function launch(){
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'das-check-'));
   const child=spawn(chrome,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run',
@@ -39,7 +40,7 @@ export async function launch(){
 
 function joiner(socket){
   let id=0;
-  const pending=new Map();
+  const pending=new Map(), films=new Map();
   const send=(method,params={},sessionId)=>new Promise((ok,no)=>{
     const n=++id;
     const timer=setTimeout(()=>{ if(pending.delete(n)) no(new Error(method+' が60秒以内に終わりません')); },60000);
@@ -57,15 +58,15 @@ function joiner(socket){
   socket.onmessage=({data})=>{
     const m=JSON.parse(data), p=pending.get(m.id);
     if(m.method==='Fetch.requestPaused') serveLocal(m.params,m.sessionId);
+    if(m.method==='Page.screencastFrame') films.get(m.sessionId)?.(m.params);
     if(!p) return;
     pending.delete(m.id);
     clearTimeout(p.timer);
     m.error ? p.no(new Error(m.error.message)) : p.ok(m.result);
   };
 
-  return async user=>{
-    const {browserContextId}=await send('Target.createBrowserContext');
-    const {targetId}=await send('Target.createTarget',{url:'about:blank',browserContextId,width:1500,height:813});
+  const open=async(browserContextId,at)=>{
+    const {targetId}=await send('Target.createTarget',{url:'about:blank',browserContextId,newWindow:true,width:1500,height:813});
     const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
     const page=(method,params)=>send(method,params,sessionId);
     const run=async expression=>{
@@ -83,23 +84,43 @@ function joiner(socket){
     await page('Page.enable');
     await page('Fetch.enable',{patterns:[{urlPattern:'*/modules/das-ja/*'}]});
     await page('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('core.language','"ja"')`});
-    const {errorText}=await page('Page.navigate',{url:url+'/join'});
+    const {errorText}=await page('Page.navigate',{url:url+at});
     if(errorText) throw new Error(`${url} に接続できません（${errorText}）。Foundryとワールドを起動してください`);
+    const ready=async()=>{
+      await until(`location.pathname.endsWith('/game') && game.ready && canvas.ready`,'ワールドの読み込みが終わりません',120);
+      await sleep(3000);
+      if(await run('game.i18n.lang')!=='ja') throw new Error('表示言語が日本語ではありません');
+      await run(fs.readFileSync(local('screen-page.js'),'utf8')+';0');
+    };
+    const shot=async(file,clip)=>fs.writeFileSync(file,Buffer.from((await page('Page.captureScreenshot',
+      {format:'png',...clip&&{clip:{scale:1,...clip}}})).data,'base64'));
+    // Every picture of the page as it changes, named after its time in milliseconds.
+    const film=async dir=>{
+      fs.mkdirSync(dir,{recursive:true});
+      films.set(sessionId,({data,metadata,sessionId:frame})=>{
+        fs.writeFileSync(path.join(dir,Math.round(metadata.timestamp*1000)+'.jpg'),Buffer.from(data,'base64'));
+        page('Page.screencastFrameAck',{sessionId:frame}).catch(()=>{});
+      });
+      await page('Page.startScreencast',{format:'jpeg',quality:90});
+    };
+    const twin=async()=>{ const other=await open(browserContextId,'/game'); await other.ready(); return other; };
+    return {run,until,shot,film,twin,ready};
+  };
+
+  return async user=>{
+    const {browserContextId}=await send('Target.createBrowserContext');
+    const {run,until,shot,film,twin,ready}=await open(browserContextId,'/join');
     await until(`!!document.querySelector('select[name=userId]') && !!game.world`,'ログイン画面が開きません。Foundryとワールドを起動してください');
     const id=await run('game.world.id');
     if(id!==world) throw new Error(`起動中のワールドは ${id} です。${world} でだけ実行します`);
-    const ready=await run(`(()=>{const s=document.querySelector('select[name=userId]');
+    const joined=await run(`(()=>{const s=document.querySelector('select[name=userId]');
       const o=[...s.options].find(o=>o.text===${JSON.stringify(user)});
       if(!o||o.disabled) return false;
       s.value=o.value; s.dispatchEvent(new Event('change',{bubbles:true}));
       document.querySelector('button[name=join]').click(); return true;})()`);
-    if(!ready) throw new Error(`${user} で入れません。ほかの画面でログイン中なら閉じてください`);
-    await until(`location.pathname.endsWith('/game') && game.ready && canvas.ready`,'ワールドの読み込みが終わりません',120);
-    await sleep(3000);
-    if(await run('game.i18n.lang')!=='ja') throw new Error('表示言語が日本語ではありません');
-    await run(fs.readFileSync(local('screen-page.js'),'utf8')+';0');
-    const shot=async file=>fs.writeFileSync(file,Buffer.from((await page('Page.captureScreenshot',{format:'png'})).data,'base64'));
-    return {run,until,shot};
+    if(!joined) throw new Error(`${user} で入れません。ほかの画面でログイン中なら閉じてください`);
+    await ready();
+    return {run,until,shot,film,twin};
   };
 }
 

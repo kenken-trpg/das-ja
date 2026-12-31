@@ -4,7 +4,7 @@ globalThis.dasPlay = (() => {
   const clean = t => t.replace(/<[^>]*>/g, "").replace(/[\s\u2060]+/g, "");
   const log = [], problems = [], trace = [];   // trace: what the console said, for the report only
   const seen = new Set();
-  let allowed = new Set();
+  let allowed = new Set(), pace = 0;
 
   /* What appears on this screen, noted every 100 ms: notices, floating texts and windows are gone within seconds. */
 
@@ -87,7 +87,9 @@ globalThis.dasPlay = (() => {
         const b = [...w.element.querySelectorAll("button, label, [data-action], li")].reverse()
           .find(b => b.checkVisibility() && !b.disabled && clean(b.innerText || b.dataset.tooltip || "").startsWith(text));
         if (!b) continue;
-        await wait(150);
+        if (pace) { b.style.outline = "4px solid #ffb000"; b.style.outlineOffset = "2px"; }   // for the video of the manual
+        await wait(pace || 150);
+        b.style.outline = b.style.outlineOffset = "";
         if (!b.isConnected) break;   // drawn again meanwhile: look for it once more
         b.click();
         return;
@@ -295,7 +297,7 @@ globalThis.dasPlay = (() => {
     texts = new WeakSet();
   }
 
-  const api = { start, selfTest, trace, saw, press, click, menu, find, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
+  const api = { start, pace: ms => { pace = ms; }, selfTest, trace, saw, press, click, menu, find, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
     wait, log, windows, x, y,
     get hero() { return token("検査の戦士"); }, get ally() { return token("検査の仲間"); }, get victim() { return token("検査の村人"); }, get enemy() { return token("検査の敵"); },
     get chest() { return canvas.scene.regions.getName("検査の宝箱").behaviors.contents[0]; },

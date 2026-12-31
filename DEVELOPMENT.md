@@ -4,11 +4,11 @@
 
 ## 訳の作り方
 
-sources.json の各キーに対応する https://github.com/Darshyne/ 以下のリポジトリを upstream/キー名 に取得し、記録されたコミットに合わせます。Python 3 で python3 build.py を実行するとキー、変数、タグ、原文のまま残した項目を検査します。review.json が検査用に生成されます。
+最初に `python3 upstream.py` を実行します。DASの6リポジトリが upstream/ に取得され、sources.json に記録されたコミットに揃います。Python 3 で python3 build.py を実行するとキー、変数、タグ、原文のまま残した項目を検査します。原文にないHTMLやスクリプトが訳文に混ざっていても失敗します。review.json が検査用に生成されます。
 
 cache.jsonl は下訳、terms.json は優先訳です。❶などは原文に現れる変数等の順番を表します。優先訳を編集後、python3 build.py --sync で lang/ja.json と sources.json を再生成します。生成物への直接編集は上書きされます。原文維持の変更は review.json と allowed.json の差分を確認してください。
 
-新規文の下訳には英日翻訳データ導入済みの macOS 26 で swiftc translate.swift -o /private/tmp/das-translate を実行後、python3 build.py --translate --sync を使います。
+新規文の下訳には英日翻訳データ導入済みの macOS 26 で `mkdir -p .build && swiftc translate.swift -o .build/das-translate` を実行後、python3 build.py --translate --sync を使います。
 
 文脈別の訳は overrides.json に完全なキー名で記入します。優先順は overrides.json、terms.json、cache.jsonl です。校正済みの訳はほとんどが overrides.json にあります。説明文で設定名やボタン名を引用するときは、画面上の訳に揃えてください。
 
@@ -41,12 +41,12 @@ glossary.json は `[原文の正規表現, 訳文の正規表現, 置換後]` �
 最新コミットには、版番号が同じままの未リリースの変更も含まれます。追従するのは、利用者が導入できる版が出てからにしてください。
 
 1. update-report.md を見ながら、overrides.json を直します。overrides.json の訳はキー名だけで適用されるため、原文が変わっても古い訳が警告なしに残ります。消えたキーが残っていると、再生成は失敗します。
-2. 追従するリポジトリごとに `git -C upstream/キー名 checkout コミット` を実行します。コミットは update-report.md に書かれています。
+2. 追従するリポジトリごとに `git -C upstream/キー名 checkout コミット` を実行します。sources.json の基準は手順3で変わるので、ここでは upstream.py を使いません。コミットは update-report.md に書かれています。
 3. `python3 build.py --sync`、`python3 audit.py`、`node foundry-test.mjs` を実行します。--sync で sources.json の基準が新しいコミットに変わるので、update-report.md はそれより前に作ってください。
 
 ## 画面表示の検査
 
-Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じてから `node screen-check.mjs` を実行します。見えないChromeでDASの設定と主な画面を開き、文字のはみ出し、短い文言の不自然な折り返し、英語や未翻訳キーの残りを一覧にします。`node screen-check.mjs XP` のように名前の一部を付けると、その画面だけを調べます。問題のある画面の画像は screen-report/ に保存されます。
+Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じてから `node screen-check.mjs` を実行します。見えないChromeでDASの設定と主な画面を開き、文字のはみ出し、短い文言の不自然な折り返し、英語や未翻訳キーの残りを一覧にします。2つのタブで同時に調べ、約25秒かかります。`node screen-check.mjs XP` のように名前の一部を付けると、その画面だけを調べます。問題のある画面の画像は screen-report/ に保存されます。
 
 - das-ja のファイルだけは、導入済みのものではなく手元のものを読み込みます。Foundryに入れる前の訳を確かめられます。
 - ワールド名が違うときは実行しません。検査中は文書とワールド設定の書き込み、一時停止を止めます。
@@ -57,7 +57,7 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 
 ## 操作の検査
 
-`node play-check.mjs` は、見えないChromeでGMと「確認プレイヤー」の2人分の画面を開き、罠、解錠、取引、スリ、捜索、死亡セーヴ、応急手当、治療用具、召喚に加え、戦闘中の確認画面（機会攻撃、《シールド》、《カウンタースペル》、スマイトと押し出し、精神集中、伝説的抵抗、待機アクション）、休憩、右クリックメニュー（地図、ホットバーなどの画面の部品、サイドバー、シートのアイテム）を実際に操作します。出るはずの文言が両方の画面に出るか、英語や未翻訳キー、はみ出しがないかを調べます。`node play-check.mjs 取引` のように名前の一部を付けると、その場面だけを調べます（`戦闘：`、`休憩：`、`右クリック：` なら、その種類の場面をまとめて調べます）。問題のある場面の画像と、文言やコンソールの記録は play-report/ に保存されます。
+`node play-check.mjs` は、見えないChromeでGMと「確認プレイヤー」の2人分の画面を開き、罠、解錠、取引、スリ、捜索、死亡セーヴ、応急手当、治療用具、召喚に加え、戦闘中の確認画面（機会攻撃、《シールド》、《カウンタースペル》、スマイトと押し出し、精神集中、伝説的抵抗、待機アクション）、休憩、右クリックメニュー（地図、ホットバーなどの画面の部品、サイドバー、シートのアイテム）を実際に操作します。出るはずの文言が両方の画面に出るか、英語や未翻訳キー、はみ出しがないかを調べます。`node play-check.mjs 取引` のように名前の一部を付けると、その場面だけを調べます（`取引,スリ` のようにコンマで並べられます。`戦闘：`、`休憩：`、`右クリック：` なら、その種類の場面をまとめて調べます）。問題のある場面の画像と、文言やコンソールの記録は play-report/ に保存されます。
 
 - 起動の条件は画面表示の検査と同じです。das-ja は手元のファイルを読み込みます。同時に2つの検査は実行できません。
 - 画面表示の検査と違い、ワールドを実際に書き換えます。専用のシーンとキャラクターを作り、終わると消して、設定とゲーム内の時刻を戻します。最後に検査前と比べ、違いが残れば一覧にします。
@@ -65,6 +65,20 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 - ほかの人がログイン中、戦闘中、一時停止中のときは実行しません。検査中はワールドを操作しないでください。
 - Ctrl+Cで中断すると、いまの場面を終えてから元に戻します。強制終了したときは play-restore.json が残り、次に実行したときに先に元へ戻します。
 - 出るはずの文言は、訳文ではなく言語ファイルのキーで指定しています。訳を直しても検査を書き換える必要はありません。場面は play-check.mjs にあります。
+
+## 使い方の画像と動画
+
+`node manual.mjs` は、MANUAL.md の画像（docs/images/）と、使い方の動画 das-ja-manual.mp4 を作り直します。起動の条件は画面表示の検査と同じです。動画には ffmpeg も必要です。`node manual.mjs pictures` は設定などの画面の画像だけ、`node manual.mjs video` は動画と操作場面の画像だけを作ります。
+
+- 動画の場面は play-check.mjs のものを、押すボタンに枠を付けてゆっくり動かして撮ります。場面の選択と字幕は manual.mjs にあります。
+- モジュール管理の画像には、das-ja とDASだけを写します。
+- 動画はリポジトリに入れません。公開するときはリリースに添付します。
+
+## GitHubでの検査
+
+push と pull request のたびに、GitHub Actions（.github/workflows/check.yml）が build.py、版番号の照合、JavaScriptの構文検査を実行します。Foundryや dnd5eja が必要な audit.py、foundry-test.mjs、画面と操作の検査は、手元で実行してください。
+
+Dependabot（.github/dependabot.yml）は、この検査で使うGitHub Actionsの更新を月に1回、1つの pull request にまとめて出します。das-ja 自体には、ほかの依存パッケージはありません。
 
 ## compat.mjs の補正
 
@@ -88,5 +102,5 @@ DASの設定のHomebrewタブに出る紹介文は、言語ファイルではな
 
 1. module.json の version と download の版番号、README.md の版番号と更新履歴を書き換えます。
 2. 上の検査をすべて実行し、コミットします。
-3. module.json、compat.mjs、lang/ja.json、LICENSE、README.md の5つを、フォルダー構成のまま das-ja-版番号.zip にまとめます。
+3. `python3 package.py` で das-ja-版番号.zip を作ります。版番号が揃っていないと失敗します。
 4. タグ v版番号 でリリースを作り、ZIPと module.json の2つを添付します。module.json を添付しないと、Foundryから導入も更新もできません。

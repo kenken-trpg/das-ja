@@ -2,6 +2,11 @@ import json,re,subprocess,collections,sys
 from pathlib import Path
 def read(p): return json.loads(Path(p).read_text())
 def save(p,d): Path(p).write_text(json.dumps(d,ensure_ascii=False,indent=2)+'\n')
+def flatten(d,prefix=''):
+    """Yield (full key, string) for every string in a language file."""
+    for k,v in d.items():
+        if isinstance(v,dict): yield from flatten(v,prefix+k+'.')
+        elif isinstance(v,str): yield prefix+k,v
 def walk(d,fn):
     if isinstance(d,dict): return {k:walk(v,fn) for k,v in d.items()}
     if isinstance(d,list): return [walk(v,fn) for v in d]
@@ -21,7 +26,7 @@ memory=dict(json.loads(line) for line in cache.read_text().splitlines()) if cach
 if '--translate' in sys.argv:
     from concurrent.futures import ThreadPoolExecutor
     def translate(batch):
-        result=subprocess.run(['/private/tmp/das-translate'],input=json.dumps(batch,ensure_ascii=False)+'\n',capture_output=True,text=True)
+        result=subprocess.run(['.build/das-translate'],input=json.dumps(batch,ensure_ascii=False)+'\n',capture_output=True,text=True)
         if result.returncode:
             if len(batch)==1: return []
             mid=len(batch)//2
@@ -36,6 +41,8 @@ if '--translate' in sys.argv:
             out.flush()
 terms=read('terms.json')
 def tokens(s): return collections.Counter(pattern.findall(s))
+# Markup outside the known tags, or a script: DAS puts some of these strings into the page as HTML.
+unsafe=re.compile(r'<[a-zA-Z/!?]|javascript:|\bon\w+\s*=',re.I)
 def placeholders(s): return collections.Counter(re.findall('[❶-❼]',s))
 def render(s):
     key,parts=mask(s)
@@ -106,6 +113,7 @@ if __name__=='__main__':
         elif isinstance(s,str):
             assert (not s or t.strip()) and tokens(s)==tokens(t) and placeholders(s)==placeholders(t),path
             assert collections.Counter(re.findall(r'@[\w.]+',s))==collections.Counter(re.findall(r'@[\w.]+',t)),path
+            assert len(unsafe.findall(pattern.sub('',s)))==len(unsafe.findall(pattern.sub('',t))),'unexpected HTML in '+path
             if s==t and re.search('[a-zA-Z]',mask(s)[0]): untranslated[path]=s
         else: assert s==t
     output=read('lang/ja.json')

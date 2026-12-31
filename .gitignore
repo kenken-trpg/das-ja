@@ -1,4 +1,5 @@
 upstream/
+.build/
 review.json
 __pycache__/
 *.zip
@@ -9,4 +10,5 @@ proof.jsonl
 update-report.md
 screen-report/
 play-report/
+*.mp4
 play-restore.json

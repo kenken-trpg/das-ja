@@ -5,10 +5,10 @@ import path from 'node:path';
 import {launch,allowedNames} from './chrome.mjs';
 const out='screen-report';
 const filter=process.argv[2] ?? '';
+const tabs=2;   // windows are checked in this many tabs at once
 
 async function main(chrome){
-  const {run,shot}=await chrome.join('Gamemaster');
-  await run('dasCheck.readOnly();dasCheck.selfTest()');
+  const first=await chrome.join('Gamemaster'), {run}=first;
 
   const allowed=await allowedNames(run);
   const modules=await run(`['dnd5e-combat','darsh-dnd-ui','darsh-animations','darsh-loot','darsh-homebrew','dnd5e-lumiere'].filter(m=>game.modules.get(m)?.active)`);
@@ -18,7 +18,7 @@ async function main(chrome){
   fs.rmSync(out,{recursive:true,force:true});
   fs.mkdirSync(out);
   let bad=0;
-  for(const [name,expression] of jobs){
+  const check=async({run,shot},[name,expression])=>{
     let found,error;
     try{ found=await run(expression); }catch(e){ error=e.message; }
     if(error || found.length){
@@ -27,10 +27,19 @@ async function main(chrome){
     }
     console.log(error?`× ${name}: 確認できません（${error}）`:found.length?`△ ${name}`:`○ ${name}`);
     for(const f of found ?? []) console.log(`    ${f.kind}　${f.text}${f.detail?`（${f.detail}）`:''}`);
-  }
-  await run('dasCheck.closeAll()');
-  const writes=await run('[...new Set(dasCheck.blocked)]');
-  if(writes.length) console.log('止めた書き込み:',writes.join('、'));
+  };
+  const queue=[...jobs];
+  const writes=new Set();
+  const work=async page=>{
+    await page.run('dasCheck.readOnly();dasCheck.selfTest()');
+    while(queue.length) await check(page,queue.shift());
+    await page.run('dasCheck.closeAll()');
+    for(const w of await page.run('dasCheck.blocked')) writes.add(w);
+  };
+  // A tab takes about ten seconds to open: the first one starts without waiting for the others.
+  const more=jobs.length>10?Array.from({length:tabs-1},()=>first.twin().then(work)):[];
+  await Promise.all([work(first),...more]);
+  if(writes.size) console.log('止めた書き込み:',[...writes].join('、'));
   console.log(`${jobs.length}画面中 ${bad}画面を確認してください${bad?`。画像は ${out}/`:''}`);
   return bad?1:0;
 }

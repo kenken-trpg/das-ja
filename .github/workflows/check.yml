@@ -1,0 +1,26 @@
+name: 検査
+on:
+  push:
+    branches: [master]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: DASの原文を取得
+        run: python3 upstream.py
+      - name: 訳と原文の照合
+        run: python3 build.py
+      - name: 版番号の照合
+        run: python3 package.py --check
+      - name: JavaScriptの構文
+        run: for f in *.mjs *.js; do node --check "$f" || exit 1; done

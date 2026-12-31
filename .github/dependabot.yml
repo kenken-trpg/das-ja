@@ -1,0 +1,16 @@
+# The module itself has no dependencies: only the actions used by the checks are kept up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Tokyo
+    # One pull request a month for all of them.
+    groups:
+      actions:
+        patterns: ["*"]
+    # Leave a new version a week, in case it is withdrawn.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
