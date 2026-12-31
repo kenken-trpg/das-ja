@@ -1,0 +1,199 @@
+// Plays short scenes as GM and player in two headless sessions and checks what both screens say.
+// Usage: node play-check.mjs [part of a scenario name]   (Foundry must be running the das-ja-check world)
+import fs from 'node:fs';
+import path from 'node:path';
+import {launch,allowedNames,sleep} from './chrome.mjs';
+const out='play-report', keep='play-restore.json';
+const filter=process.argv[2] ?? '';
+let stop=false;
+process.on('SIGINT',()=>{ if(!stop) console.error('中断します。ワールドを元に戻しています…'); stop=true; });
+
+/* A scenario gets both pages. gm(code) and pl(code) run code there; `P` is dasPlay (play-page.js). */
+const scenarios={
+  '罠の発動':async({gm,pl,trap})=>{
+    await trap({armed:true});
+    await pl('P.dice(5);await P.hero.move({x:900,y:500})');
+    await pl(`await P.saw('DND5ECOMBAT.DemandeSauvegardeJoueur');await P.press('DND5E.Normal')`);
+    await gm(`await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'罠のダメージが入りません')`);
+  },
+  '罠の解除':async({gm,pl,trap})=>{
+    await trap({armed:true,disarmDc:30,'hidden.found':true});
+    await gm('await P.hero.update({x:800,y:500},{teleport:true})');
+    const disarm=`const {requestDisarm}=await import('/modules/darsh-loot/scripts/runtime/traps.mjs');requestDisarm(P.trap,P.hero);
+      await P.press('DLO.TrapZone.ConfirmYes');`;
+    await pl(`P.dice(3);${disarm}await P.saw('DLO.TrapZone.DisarmFired')`);
+    await gm(`await P.saw('DLO.TrapByHand.Nobody');await P.wait(300)`);
+    await trap({armed:true,disarmDc:5,'hidden.found':true});
+    await pl(`P.dice(15);await P.wait(300);${disarm}await P.saw('DLO.TrapZone.Disarmed')`);
+  },
+  '解錠と戦利品':async({gm,pl})=>{
+    await gm(`await P.chest.update({'system.locked':true,'system.dc':30})`);
+    await pl(`P.dice(10);P.loot.openContainer(P.chest,P.hero);await P.saw('DLO.Lock.Locked');P.loot.unlock(P.chest,P.hero,'pick');
+      await P.saw('DLO.Lock.PickFailCard');await P.saw('DLO.Lock.Failed')`);
+    await gm(`await P.chest.update({'system.dc':5})`);
+    await pl(`P.loot.unlock(P.chest,P.hero,'pick');await P.saw('DLO.Lock.PickedCard');await P.until(()=>!P.chest.system.locked,'錠が開きません');
+      P.loot.openContainer(P.chest,P.hero);await P.wait(500);await P.press('DLO.Window.TakeAll')`);
+    await gm(`await P.saw('DLO.Chat.Took')`);
+  },
+  '取引':async({gm,pl})=>{
+    await pl(`P.loot.trade(P.hero,P.ally);await P.until(()=>document.querySelector('.dlo-trade-mine [data-coin=gp]'),'取引の画面が開きません');
+      const i=document.querySelector('.dlo-trade-mine [data-coin=gp]');i.value=5;i.dispatchEvent(new Event('change',{bubbles:true}))`);
+    await gm(`await P.until(()=>[...document.querySelectorAll('.dlo-trade-theirs')].some(e=>/5/.test(e.innerText)),'相手の提示が届きません');
+      await P.press('DLO.Trade.Accept')`);
+    await pl(`await P.saw('DLO.Trade.Accepted');await P.press('DLO.Trade.Accept');await P.saw('DLO.Trade.Done');await P.saw('DLO.Trade.Chat')`);
+    await gm(`await P.saw('DLO.Trade.Done')`);
+  },
+  'スリ':async({gm,pl})=>{
+    await pl(`P.dice(20);P.loot.steal(P.victim,P.hero,'coins');await P.saw('DLO.Steal.SuccessWhat')`);
+    await pl(`P.dice(1);P.loot.steal(P.victim,P.hero,P.victim.actor.items.contents[0].id);await P.saw('DLO.Steal.Caught')`);
+    await gm(`await P.saw('DLO.Steal.CaughtCard');await P.saw('DLO.Chat.Caught')`);
+  },
+  '周囲の捜索':async({gm,pl})=>{
+    await pl(`P.dice(10);P.loot.search(P.hero);await P.saw('DLO.Hidden.Searching');await P.saw('DLO.Hidden.Nothing',15)`);
+    await gm(`await P.saw('DLO.Hidden.Report.None');await game.time.advance(7200);
+      await P.chest.update({'system.hidden.enabled':true,'system.hidden.found':false,'system.hidden.dc':12})`);
+    await pl(`P.dice(20);P.loot.search(P.hero);await P.saw('DLO.Hidden.Found.Cache',15)`);
+    await gm(`await P.saw('DLO.Hidden.FoundCard');await P.saw('DLO.Hidden.Report.Thing')`);
+  },
+  '死亡セーヴ':async({gm,pl,hp})=>{
+    await hp('hero',0);
+    await gm(`await P.hero.actor.update({'system.attributes.death.success':2});
+      const c=await Combat.create({scene:canvas.scene.id,active:true,flags:{'das-ja':{playCheck:true}}});
+      await c.createEmbeddedDocuments('Combatant',[[P.ally,20],[P.hero,5]].map(([t,initiative])=>({tokenId:t.id,actorId:t.actorId,sceneId:canvas.scene.id,initiative})));
+      await c.startCombat();await P.wait(500);await c.nextTurn()`);
+    await pl(`P.dice(15);await P.saw('DND5ECOMBAT.Mort.DemandeJoueur');await P.press('DND5E.Normal')`);
+    await gm(`await P.saw('DND5ECOMBAT.Mort.Stabilise');await game.combat.delete()`);
+  },
+  'HP0でのダメージ':async({gm,hp})=>{
+    await hp('hero',0);
+    await gm(`await P.hero.actor.applyDamage([{value:3,type:'fire'}]);await P.saw('DND5ECOMBAT.Mort.Echec');
+      await P.hero.actor.update({'system.attributes.death.failure':2});
+      await P.hero.actor.applyDamage([{value:3,type:'fire'}]);await P.saw('DND5ECOMBAT.Mort.TroisEchecs')`);
+    await hp('hero',0);
+    await gm(`await P.hero.actor.applyDamage([{value:200,type:'fire'}]);await P.saw('DND5ECOMBAT.Mort.SurLeCoup')`);
+  },
+  '気絶と応急手当':async({gm,pl,hp})=>{
+    await hp('ally',1);
+    await pl(`P.dice(15);await game.modules.get('dnd5e-combat').api.nonLethal.set(P.hero.actor,true);canvas.tokens.setTargets([P.ally.id]);
+      P.hero.actor.items.find(i=>i.type==='weapon').use({},{configure:false})`);
+    await gm(`await P.saw('DND5ECOMBAT.Mort.Assomme',15)`);
+    await pl(`await P.wait(500);const {firstAid}=await import('/modules/dnd5e-combat/scripts/runtime/health/knockout.mjs');
+      firstAid(P.hero,P.ally);await P.press('DND5E.Normal')`);
+    await gm(`await P.saw('DND5ECOMBAT.Assomme.SoinsReveil')`);
+  },
+  '治療用具':async({gm,pl,hp})=>{
+    await hp('ally',0);
+    await pl(`canvas.tokens.setTargets([P.ally.id]);P.hero.actor.items.find(i=>i.system.identifier==='healers-kit').use({},{configure:false});
+      await P.saw('DND5ECOMBAT.Mort.StabiliseSoins')`);
+    await pl(`await P.wait(300)`);
+    await gm(`await P.until(()=>P.ally.actor.statuses.has('stable'),'容態安定になりません')`);
+  },
+  '召喚':async({gm,pl,summoning})=>{
+    await summoning(false);
+    await pl(`P.hero.actor.items.getName('検査の召喚').use({},{configure:false});await P.saw('DND5ECOMBAT.Invocation.Droits.Joueur.tokenCreate')`);
+    await gm(`await P.saw('DND5ECOMBAT.Invocation.Droits.MJ.tokenCreate')`);
+    await summoning(true);
+    await pl(`P.hero.actor.items.getName('検査の召喚').use({},{configure:false});await P.saw('DND5ECOMBAT.Invocation.ChoisirClic');
+      await P.wait(300);const n=canvas.scene.tokens.size;document.querySelector('.dnd5e-combat-form[data-profile]').click();await P.wait(1200);
+      await P.click(500,800);await P.until(()=>canvas.scene.tokens.size>n,'召喚したクリーチャーが配置されません')`);
+  }
+};
+
+async function main(chrome){
+  const names=Object.keys(scenarios).filter(n=>n.includes(filter));
+  if(!names.length) throw new Error('名前に一致する場面がありません');
+  const [gmPage,plPage]=await Promise.all(['Gamemaster','確認プレイヤー'].map(chrome.join));
+  const others=await gmPage.run(`game.users.filter(u=>u.active&&!['Gamemaster','確認プレイヤー'].includes(u.name)).map(u=>u.name)`);
+  if(others.length) throw new Error(`${others.join('、')} がログイン中です。ワールドを書き換えるので、全員が抜けてから実行してください`);
+  if(await gmPage.run('!!game.combat || game.paused')) throw new Error('戦闘中か一時停止中です。終わらせてから実行してください');
+  const code=fs.readFileSync(new URL('play-page.js',import.meta.url),'utf8');
+  const on=page=>js=>page.run(`(async()=>{const P=dasPlay;${js}})()`);
+  const gm=on(gmPage), pl=on(plPage);
+  for(const page of [gmPage,plPage]){ await page.run(code+';0'); await page.run('dasCheck.selfTest()'); }
+
+  // A run that was cut short left its notes: tidy up after it first.
+  if(fs.existsSync(keep)){
+    console.log('前回の検査が途中で終わっています。先にワールドを元に戻します');
+    const old=JSON.parse(fs.readFileSync(keep));
+    await gm(`await P.remove(${JSON.stringify(old.created)});await P.restoreSettings(${JSON.stringify(old.gm)});await game.time.advance(${old.time}-game.time.worldTime)`);
+    await pl(`await P.restoreSettings(${JSON.stringify(old.pl)})`);
+    fs.rmSync(keep);
+  }
+  const saved={created:[],gm:await gm('return P.settings()'),pl:await pl('return P.settings()'),time:await gm('return game.time.worldTime')};
+  const save=async()=>{ saved.created=await gm('return P.created'); fs.writeFileSync(keep,JSON.stringify(saved)); };
+  const before=await gm('P.track();return P.state()');
+  const home=await gm('return canvas.scene?.id');
+  fs.writeFileSync(keep,JSON.stringify(saved));
+  fs.rmSync(out,{recursive:true,force:true});
+  fs.mkdirSync(out);
+  let bad=0, done=0;
+  // What the run creates is noted as it goes, for the next run to tidy up should this one be killed.
+  const noting=setInterval(()=>save().catch(()=>{}),500);
+  try{
+    const allowed=await allowedNames(gmPage.run);
+    const stage=await gm(`return P.build(game.users.getName('確認プレイヤー').id)`);
+    await save();
+    for(const page of [gm,pl]) await page(`await P.view('${stage.scene}');P.start(${allowed})`);
+    await gm(`for(const [k,v] of [['searchDuration',1],['disarmDuration',1],['searchCooldown',0],['pickpocket','on']])
+      { const s=game.settings.settings.get('darsh-loot.'+k); if(s && !(s.choices && !(v in s.choices))) await game.settings.set('darsh-loot',k,v); }
+      await P.loot.createTrap({point:{x:950,y:550},scene:canvas.scene,actor:'${stage.trap}',area:'cell',name:'検査の罠'});
+      await P.until(()=>P.trap,'検査用の罠を置けません')`);
+    const help={gm,pl,
+      trap:values=>gm(`await P.trap.update(${JSON.stringify(Object.fromEntries(Object.entries({rearm:'gm',disarmed:false,...values}).map(([k,v])=>['system.'+k,v])))})`),
+      hp:(who,n)=>gm(`const a=P.${who}.actor;for(const s of ['dead','stable'])if(a.statuses.has(s))await a.toggleStatusEffect(s,{active:false});
+        await a.update({'system.attributes.hp.value':10,'system.attributes.death':{success:0,failure:0}});await a.update({'system.attributes.hp.value':${n}});await P.wait(400)`),
+      // The dnd5e setting and Foundry's permissions of the player's role, both restored at the end.
+      summoning:on=>gm(`await game.settings.set('dnd5e','allowSummoning',${on});
+        const p=foundry.utils.deepClone(game.settings.get('core','permissions')), role=game.users.getName('確認プレイヤー').role;
+        for(const k of ['TOKEN_CREATE','ACTOR_CREATE']) p[k]=(p[k]??[]).filter(r=>r!==role).concat(${on}?[role]:[]);
+        await game.settings.set('core','permissions',p);await P.wait(300)`)};
+    for(const page of [gm,pl]) await page('await P.selfTest()');
+    for(const name of names){
+      if(stop) break;
+      // Everyone back in place, in good health.
+      await gm(`for(const c of [...game.combats])await c.delete();await P.trap.update({'system.armed':false});
+        for(const [t,x,y] of [[P.hero,500,500],[P.ally,600,500]]){ await t.update({x,y},{teleport:true});
+          for(const s of ['dead','stable','unconscious','prone'])if(t.actor.statuses.has(s))await t.actor.toggleStatusEffect(s,{active:false});
+          await t.actor.update({'system.attributes.hp.value':40,'system.attributes.death':{success:0,failure:0}}); }
+        await P.wait(300);await P.next()`);
+      await pl('await P.next();P.hero.object.control()');
+      let error;
+      try{ await scenarios[name](help); }catch(e){ error=e.message; }
+      await sleep(400);
+      const found=[['GM',gm],['プレイヤー',pl]];
+      const list=[];
+      for(const [who,page] of found) for(const f of await page('return P.result()')) list.push({...f,who});
+      done++;
+      if(error || list.length){
+        bad++;
+        await gmPage.shot(path.join(out,name+' GM.png'));
+        await plPage.shot(path.join(out,name+' プレイヤー.png'));
+        const logs=await Promise.all([gm,pl].map(p=>p('return P.log.map(l=>l.kind+"："+l.text.replace(/\\s+/g," ").slice(0,400)).join("\\n")')));
+        fs.writeFileSync(path.join(out,name+'.txt'),`# GM\n${logs[0]}\n\n# プレイヤー\n${logs[1]}\n`);
+      }
+      console.log(error?`× ${name}: ${error}`:list.length?`△ ${name}`:`○ ${name}`);
+      for(const f of list) console.log(`    ${f.kind}　${f.text}（${[f.who,f.detail].filter(Boolean).join('、')}）`);
+      await save();
+    }
+  } finally {
+    clearInterval(noting);
+    await sleep(100);
+    await save();
+    await pl(`await P.next();if(${JSON.stringify(home)})await game.scenes.get(${JSON.stringify(home)})?.view();await P.restoreSettings(${JSON.stringify(saved.pl)})`).catch(e=>console.error(e.message));
+    await gm(`await P.next();if(${JSON.stringify(home)})await P.view(${JSON.stringify(home)});await P.remove(P.created);
+      await P.restoreSettings(${JSON.stringify(saved.gm)});await game.time.advance(${saved.time}-game.time.worldTime);await P.wait(500);await P.remove(P.created)`);
+    const after=await gm('return P.state()'), now=await gm('return P.settings()');
+    const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>a[k]!==b[k]);
+    const left=[...diff(before,after),...diff(saved.gm,now).map(k=>'設定 '+k)];
+    if(left.length){ bad++; console.log('× 元に戻っていないもの:\n    '+left.join('\n    ')); }
+    else { fs.rmSync(keep); console.log('ワールドは検査前の状態に戻りました'); }
+  }
+  console.log(`${done}場面中 ${bad}件を確認してください${bad?`。画像と記録は ${out}/`:''}`);
+  return bad||stop?1:0;
+}
+
+let code=1, chrome;
+try{ chrome=await launch(); code=await main(chrome); }
+catch(e){ console.error(e.message); }
+await chrome?.close();
+process.exit(code);

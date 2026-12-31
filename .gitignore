@@ -8,3 +8,5 @@ proof-errors.log
 proof.jsonl
 update-report.md
 screen-report/
+play-report/
+play-restore.json

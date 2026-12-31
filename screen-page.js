@@ -196,5 +196,5 @@ globalThis.dasCheck = (() => {
     return unique(out);
   }
 
-  return { selfTest, readOnly, closeAll, run, settings, blocked, names: () => Object.keys(openers) };
+  return { scan, worldNames, selfTest, readOnly, closeAll, run, settings, blocked, names: () => Object.keys(openers) };
 })();
