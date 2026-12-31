@@ -1780,8 +1780,8 @@
   "DND5ECOMBAT.Invocation.Droits.Joueur.tokenCreate": "{item}：クリーチャーを配置できません。プレイヤーにFoundryの「新規コマ作成」権限がありません。GMに通知しました。",
   "DND5ECOMBAT.Invocation.Droits.Joueur.allowSummoning": "{item}：クリーチャーを配置できません。dnd5eの「召喚を許可」設定がオフです。GMに通知しました。",
   "DND5ECOMBAT.Invocation.Droits.Joueur.actorCreate": "{item}：クリーチャーを配置できない可能性があります。コンペンディウムから初めて召喚するときに必要な、Foundryの「新規キャラクター作成」権限がプレイヤーにありません。GMに通知しました。",
-  "DND5ECOMBAT.Invocation.Droits.MJ.tokenCreate": "{player}は{item}のクリーチャーを配置できませんでした。プレイヤーにFoundryの「新規コマ作成」権限がありません（ゲーム設定 → ユーザー権限の設定）。",
-  "DND5ECOMBAT.Invocation.Droits.MJ.allowSummoning": "{player}は{item}のクリーチャーを配置できませんでした。dnd5eの「召喚を許可」設定がオフです（ゲーム設定 → 設定 → D&D 5e）。",
+  "DND5ECOMBAT.Invocation.Droits.MJ.tokenCreate": "{player}は{item}のクリーチャーを配置できませんでした。プレイヤーにFoundryの「新規コマ作成」権限がありません（設定 → ゲーム設定 → ユーザー権限）。",
+  "DND5ECOMBAT.Invocation.Droits.MJ.allowSummoning": "{player}は{item}のクリーチャーを配置できませんでした。dnd5eの「召喚を許可」設定がオフです（設定 → ゲーム設定 → D&D 5e）。",
   "DND5ECOMBAT.Invocation.Droits.MJ.actorCreate": "{player}は{item}のクリーチャーを配置できない可能性があります。コンペンディウムから初めて召喚するときに必要な、Foundryの「新規キャラクター作成」権限がプレイヤーにありません。",
   "DND5ECOMBAT.Invocation.Donnees.Joueur.noProfile": "{item}：召喚できるものがありません。召喚の用途にクリーチャーが登録されていません。GMに通知しました。",
   "DND5ECOMBAT.Invocation.Donnees.Joueur.noProfileAtLevel": "{item}：このレベルで召喚できるものがありません。召喚の用途に、この発動レベルで使えるクリーチャーが登録されていません。GMに通知しました。",
@@ -3513,5 +3513,8 @@
   "DND5ECOMBAT.Debogueur.GitHub": "GitHub⁠で⁠開⁠く",
   "DND5ECOMBAT.Factions.Party": "パーティー",
   "DLO.TrapEditor.Which.Dmg": "DMGの罠",
-  "DARSHANIM.Sources.Domain.consumables": "ポーションと消⁠耗⁠品"
+  "DARSHANIM.Sources.Domain.consumables": "ポーションと消⁠耗⁠品",
+  "DND5ECOMBAT.Invocation.Droits.Alerte.tokenCreate.Nom": "新規コマ作成（Foundry）",
+  "DND5ECOMBAT.Invocation.Droits.Alerte.actorCreate.Nom": "新規キャラクター作成（Foundry）",
+  "DND5ECOMBAT.Invocation.Droits.Alerte.NePlusAfficher": "今後は非表示"
 }

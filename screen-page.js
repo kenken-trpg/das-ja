@@ -20,7 +20,7 @@ globalThis.dasCheck = (() => {
     const add = (kind, text, detail="") => found.push({ kind, text: short(text), detail });
     for (const e of root.querySelectorAll("*")) {
       // Lists of the system's own effects, and text the user can scroll.
-      if (e.closest("textarea, .das-effect-applier__list")) continue;
+      if (e.closest("textarea, .das-effect-applier__list, .dlo-shop-price")) continue;
       if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       const style = getComputedStyle(e);
       if (e.tagName === "SELECT") {
@@ -124,6 +124,8 @@ globalThis.dasCheck = (() => {
     "処理中のロール": call(core + "group-roll-tracker.mjs", "openTracker"),
     "プレイヤー待ち": call(core + "player-waits.mjs", "openPlayerWaits"),
     "武器習熟": call(core + "mastery.mjs", "openMasteries", () => hero().actor),
+    "召喚の権限の警告": call(core + "summon-permissions.mjs", "openSummonAlert",
+      () => ({ gaps: ["allowSummoning", "tokenCreate", "actorCreate"].map(key => ({ key, players: ["プレイヤー"] })) })),
     "勢力": call(core + "factions.mjs", "openFactions"),
     "効果の適用": call(core + "effect-applier.mjs", "openEffectApplier", () => [hero().object]),
     "フロートテキストのテーマ": call(core + "float-theme.mjs", "openFloatTheme"),
