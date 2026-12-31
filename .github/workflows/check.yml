@@ -1,5 +1,6 @@
 name: 検査
 on:
+  workflow_call:
   push:
     branches: [master]
   pull_request:
@@ -22,6 +23,8 @@ jobs:
         run: python3 build.py
       - name: 上流更新の検知と通知の検査
         run: python3 -m unittest test_upstream
+      - name: 用語集の同期確認
+        run: python3 glossary.py --check
       - name: 版番号の照合
         run: python3 package.py --check
       - name: JavaScriptの構文

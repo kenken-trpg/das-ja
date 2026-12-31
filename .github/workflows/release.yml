@@ -1,0 +1,40 @@
+name: リリース下書き
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  draft:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: タグと配布ファイルの照合
+        run: |
+          python3 package.py --tag "$GITHUB_REF_NAME"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('module.json').read_text())
+          if m['url']!='https://github.com/kenken-trpg/das-ja': raise SystemExit('配布元URLが違います')
+          prefix=f"- **{m['version']}**："
+          notes=next(s[len(prefix):] for s in Path('README.md').read_text().splitlines() if s.startswith(prefix))
+          if not notes.strip(): raise SystemExit('更新履歴が空です')
+          Path('notes.md').write_text(notes)
+          PY
+      - name: ZIPとマニフェストを添付した下書きを作成
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md "das-ja-${GITHUB_REF_NAME#v}.zip" module.json

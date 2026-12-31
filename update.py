@@ -5,6 +5,7 @@ The upstream working trees and the translations are left alone.
 """
 import argparse,json,subprocess
 from concurrent.futures import ThreadPoolExecutor
+from collections import Counter
 from pathlib import Path
 from build import flatten,normalize,overrides,read,render
 
@@ -26,9 +27,10 @@ def compare(old,new,ja):
     removed=[k for k in old if k not in new]
     gone={}
     for k in removed: gone.setdefault(old[k],[]).append(k)
-    moved=[]
-    for k in added:
-        if gone.get(new[k]): moved.append((gone[new[k]].pop(0),k))
+    # Repeated labels cannot establish which key moved.
+    incoming=Counter(new[k] for k in added)
+    moved=[(gone[new[k]][0],k) for k in added
+           if incoming[new[k]]==1 and len(gone.get(new[k],()))==1]
     sources,targets={a for a,_ in moved},{b for _,b in moved}
     known={s:ja[k] for k,s in old.items() if k in ja}
     def draft(s):
@@ -56,9 +58,9 @@ def report(name,lock,commit,version,d):
     out+=section('増えた原文',[f'#### `{k}`\n\n'+block('原文',s)+(block(kind,t) if t else f'- {kind}\n')
         for k,s,kind,t in d['added']])
     out+=section('キー名だけ変わった原文',[f'#### `{a}` → `{b}`\n\n'+block('原文',s)+block('現在の訳',t)
-        +('- overrides.json のキー名を変えてください\n' if fixed else '') for a,b,s,t,fixed in d['moved']])
+        +('- 新キーにも訳を設定し、公開版で使う旧キーは維持してください\n' if fixed else '') for a,b,s,t,fixed in d['moved']])
     out+=section('消えた原文',[f'#### `{k}`\n\n'+block('原文',s)+block('現在の訳',t)
-        +('- overrides.json から削除してください\n' if fixed else '') for k,s,t,fixed in d['removed']])
+        +('- overrides.json に訳があります。両版で不要と確認できるまで維持してください\n' if fixed else '') for k,s,t,fixed in d['removed']])
     return out
 
 def release(name):
@@ -66,19 +68,46 @@ def release(name):
     git(name,'fetch','--quiet','--depth=1','origin','refs/tags/'+tag)
     return git(name,'rev-parse','FETCH_HEAD^{commit}').strip()
 
-def scan(locks,ja,ref,fetcher):
-    with ThreadPoolExecutor() as pool: heads=dict(zip(locks,pool.map(fetcher,locks)))
+def classify(base,public,dev,ja):
+    # A key still needed by either version must keep its translation.
+    ahead={k for k in base if k not in public and k in dev}
+    retiring={k for k in base if k in public and k not in dev}
+    obsolete=base.keys()-public.keys()-dev.keys()
+    def baseline(target):
+        return {k:v for k,v in base.items() if k not in target or k in ja}
+    return {
+        '公開版':compare({k:v for k,v in baseline(public).items() if k in public},public,ja),
+        '開発版':compare(baseline(dev),dev,ja),
+        '先行対応':sorted(k for k in ahead if base[k]==dev[k] and k in ja),
+        '公開版で維持':sorted(retiring),
+        '両版にないキー':sorted(obsolete)}
+
+def scan(locks,ja,releases):
+    with ThreadPoolExecutor() as pool:
+        heads=dict(zip(locks,pool.map(fetch,locks)))
+        tags=dict(zip(locks,pool.map(release,locks))) if releases else {}
     rows=[]
-    out=[f'## {ref}\n']
+    out=['# DASの更新で変わった原文\n']
     for name,lock in locks.items():
-        commit=heads[name]
-        version=at(name,commit,'module.json')['version']
-        d=compare(*(dict(flatten(at(name,c,'lang/en.json'))) for c in (lock['commit'],commit)),ja)
-        counts={k:len(v) for k,v in d.items()}
-        rows.append(dict(module=name,target=ref,base=lock,commit=commit,version=version,counts=counts))
-        print(f'{ref} {name} {lock["version"]} → {version}: 変更{counts["changed"]} 追加{counts["added"]} '
-              f'キー名変更{counts["moved"]} 削除{counts["removed"]}')
-        if any(counts.values()): out+=report(name,lock,commit,version,d)
+        def strings(c): return dict(flatten(at(name,c,'lang/en.json')))
+        base,dev=strings(lock['commit']),strings(heads[name])
+        refs={'開発版':heads[name]}
+        if releases:
+            refs={'公開版':tags[name],**refs}
+            data=classify(base,strings(tags[name]),dev,ja)
+            for label in ('先行対応','公開版で維持','両版にないキー'):
+                if data[label]:
+                    out.append(f'## {name} {label}（{len(data[label])}件）\n')
+                    out.extend(f'- `{k}`' for k in data[label])
+        else: data={'開発版':compare(base,dev,ja)}
+        for ref,commit in refs.items():
+            version=at(name,commit,'module.json')['version']
+            d=data[ref]
+            counts={k:len(v) for k,v in d.items()}
+            info={k:v for k,v in data.items() if k not in refs} if ref=='開発版' else {}
+            rows.append(dict(module=name,target=ref,base=lock,commit=commit,version=version,counts=counts,classification=info))
+            print(ref,name,counts,{k:len(v) for k,v in info.items()})
+            if any(counts.values()): out+=report(f'{ref} {name}',lock,commit,version,d)
     return rows,out
 
 if __name__=='__main__':
@@ -87,12 +116,7 @@ if __name__=='__main__':
     args=parser.parse_args()
     locks=read('sources.json')
     ja=dict(flatten(read('lang/ja.json')))
-    rows,out=scan(locks,ja,'開発版',fetch)
-    if args.releases:
-        released,details=scan(locks,ja,'公開版',release)
-        rows=released+rows
-        out=details+out
-    out.insert(0,'# DASの更新で変わった原文\n')
+    rows,out=scan(locks,ja,args.releases)
     Path('update-report.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
     Path('update-report.md').write_text('\n'.join(out))
     print('詳細は update-report.md')

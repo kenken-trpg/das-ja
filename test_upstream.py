@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 import upstream_notice as notice
-from update import compare
+from update import classify,compare
 
 class UpstreamTests(unittest.TestCase):
     def test_counts(self):
@@ -34,3 +34,29 @@ class UpstreamTests(unittest.TestCase):
         self.assertIn('body='+notice.MARKER+'\nnew',api.call_args.args)
         notice.notify('a/b','')
         self.assertIn('state=closed',api.call_args.args)
+
+    def test_three_way(self):
+        base={'ahead':'A','old':'B','gone':'C','edit':'D'}
+        result=classify(base,{'old':'B','edit':'D','new':'E'},
+                        {'ahead':'A','renamed':'B','edit':'F'},base)
+        self.assertEqual(result['先行対応'],['ahead'])
+        self.assertEqual(result['公開版で維持'],['old'])
+        self.assertEqual(result['両版にないキー'],['gone'])
+        self.assertEqual(result['公開版']['removed'],[])
+        self.assertEqual(result['公開版']['added'][0][0],'new')
+        self.assertEqual(result['開発版']['moved'][0][:2],('old','renamed'))
+        self.assertEqual(result['開発版']['changed'][0][0],'edit')
+        only=classify({'a':'A'},{},{'a':'A'},{'a':'訳'})
+        self.assertFalse(notice.summary([dict(counts={k:len(v) for k,v in only[t].items()}) for t in ('公開版','開発版')],'a/b'))
+
+    def test_missing_translation(self):
+        base={'k':'Test'}
+        result=classify(base,base,base,{})
+        for label in ('公開版','開発版'):
+            self.assertEqual(result[label]['added'][0][0],'k')
+
+    def test_ambiguous_move(self):
+        result=compare({'a':'Save','b':'Save'},{'c':'Save'}, {})
+        self.assertFalse(result['moved'])
+        self.assertEqual(len(result['removed']),2)
+        self.assertEqual(len(result['added']),1)

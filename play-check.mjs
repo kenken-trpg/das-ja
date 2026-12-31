@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {launch,allowedNames,sleep} from './chrome.mjs';
 const out='play-report', keep='play-restore.json';
-const filter=process.argv[2] ?? '', film=process.env.DAS_FILM;
+const filter=process.argv.slice(2).find(a=>a!=='--resume') ?? '', film=process.env.DAS_FILM;
 let stop=false;
 process.on('SIGINT',()=>{ if(!stop) console.error('中断します。ワールドを元に戻しています…'); stop=true; });
 
@@ -16,7 +16,7 @@ async function shield({gm,pl,strike},cast){
   await pl(`await P.saw('DND5ECOMBAT.ReactionTouche');await P.saw('DND5ECOMBAT.ReactionCoupArrete')`);
   if(cast){
     await pl(`await P.press(P.hero.actor.items.find(i=>i.system.identifier==='shield').name)`);
-    await gm(`await P.wait(1500);if(P.hero.actor.system.attributes.hp.value<40)throw new Error('《シールド》を使っても攻撃が命中しました')`);
+    await gm(`await P.until(()=>P.hero.actor.system.spells.spell1.value===${slots-1},'シールドのスロットが消費されません');if(P.hero.actor.system.attributes.hp.value<40)throw new Error('《シールド》を使っても攻撃が命中しました')`);
   }else{
     await pl("await P.press('DND5ECOMBAT.NePasReagir')");
     await gm(`await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'辞退した攻撃のダメージが入りません');
@@ -250,7 +250,22 @@ async function main(chrome){
   const [gmPage,plPage]=await Promise.all(['Gamemaster','確認プレイヤー'].map(chrome.join));
   const others=await gmPage.run(`game.users.filter(u=>u.active&&!['Gamemaster','確認プレイヤー'].includes(u.name)).map(u=>u.name)`);
   if(others.length) throw new Error(`${others.join('、')} がログイン中です。ワールドを書き換えるので、全員が抜けてから実行してください`);
-  if(await gmPage.run('!!game.combat || game.paused')) throw new Error('戦闘中か一時停止中です。終わらせてから実行してください');
+  if(await gmPage.run('!!game.combat')) throw new Error('戦闘中です');
+  const paused=await gmPage.run('game.paused');
+  if(paused && !process.argv.includes('--resume')) throw new Error('一時停止中です');
+  const pause=async value=>{
+    await gmPage.run(`game.togglePause(${value},{broadcast:true})`);
+    for(const page of [gmPage,plPage]) await page.until(`game.paused===${value}`,'一時停止状態の同期に失敗しました',8);
+  };
+  try{
+    if(paused) await pause(false);
+    return await exercise(names,gmPage,plPage);
+  }finally{
+    if(paused){ await pause(true); console.log('一時停止に戻しました'); }
+  }
+}
+
+async function exercise(names,gmPage,plPage){
   const code=fs.readFileSync(new URL('play-page.js',import.meta.url),'utf8');
   const on=page=>js=>page.run(`(async()=>{const P=dasPlay;${js}})()`);
   const gm=on(gmPage), pl=on(plPage);

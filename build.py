@@ -122,3 +122,5 @@ if __name__=='__main__':
     save('review.json',untranslated)
     print(sum(counts.values()),'strings,',len(untranslated),'unchanged Latin strings')
     assert untranslated==read('allowed.json'), 'Review changed strings in review.json'
+    if '--sync' in sys.argv:
+        subprocess.run([sys.executable,'glossary.py'],check=True)

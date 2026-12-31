@@ -6,6 +6,8 @@ Foundry VTT用モジュール [Darshyne’s Automation Suite](https://darshyne.g
 
 画像つきの手順は[使い方](https://github.com/kenken-trpg/das-ja/blob/master/MANUAL.md)にあります。
 
+[日英対照用語集](https://github.com/kenken-trpg/das-ja/blob/master/GLOSSARY.md)で、英語の設定名や操作ボタンに対応する日本語を調べられます。
+
 ## 対応する版
 
 Foundry VTT 14（14.371で確認）とD&D 5e 6.1.2で、主な画面の表示を確かめています。訳は次の版に合わせています。

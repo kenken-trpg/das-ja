@@ -23,6 +23,19 @@ globalThis.dasCheck = (() => {
       if (e.closest("textarea, .das-effect-applier__list, .dlo-shop-price")) continue;
       if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       const style = getComputedStyle(e);
+      if (e.matches("button:not(:disabled),input[type=submit]")) {
+        const r = e.getBoundingClientRect();
+        const x = r.right <= 0 || r.left >= innerWidth;
+        const y = r.bottom <= 0 || r.top >= innerHeight;
+        let scroll = false;
+        for (let p = e.parentElement; (x || y) && p; p = p.parentElement) {
+          const css = getComputedStyle(p);
+          if ((y && /auto|scroll/.test(css.overflowY) && p.scrollHeight > p.clientHeight) ||
+              (x && /auto|scroll/.test(css.overflowX) && p.scrollWidth > p.clientWidth)) scroll = true;
+        }
+        if ((x || y) && !scroll && r.width && r.height)
+          add("画面外", e.innerText || e.title || e.value || e.outerHTML, "操作ボタン");
+      }
       if (e.tagName === "SELECT") {
         const ctx = document.createElement("canvas").getContext("2d");
         ctx.font = style.font;
@@ -76,11 +89,11 @@ globalThis.dasCheck = (() => {
     box.innerHTML = `<div style="width:40px;white-space:nowrap">はみ出す長い文言です</div>
       <button style="width:64px;padding:0;white-space:normal;font:16px sans-serif">動かさない</button>
       <select style="width:60px"><option>とても長い選択肢の文言</option></select>
-      <p>Untranslated text</p><p>DLO.Missing.Key</p><p>Known Name</p><p>問題のない文</p>`;
+      <button style="position:fixed;top:110vh">画面外</button><p>Untranslated text</p><p>DLO.Missing.Key</p><p>Known Name</p><p>問題のない文</p>`;
     document.body.append(box);
     const got = scan(box, new Set(["Known Name"])).map(f => `${f.kind}:${f.text}`).sort();
     box.remove();
-    const want = ["はみ出し:はみ出す長い文言です", "はみ出し:とても長い選択肢の文言", "折り返し:動かさない",
+    const want = ["画面外:画面外", "はみ出し:はみ出す長い文言です", "はみ出し:とても長い選択肢の文言", "折り返し:動かさない",
       "英語:Untranslated text", "未翻訳キー:DLO.Missing.Key"].sort();
     if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error("検査の自己確認に失敗: " + JSON.stringify(got));
   }

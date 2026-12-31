@@ -1,0 +1,22 @@
+name: 公開した配布物の確認
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: タグと公開URLの内容を照合
+        run: |
+          python3 package.py --check --tag "$GITHUB_REF_NAME"
+          base="https://github.com/kenken-trpg/das-ja/releases/download/$GITHUB_REF_NAME"
+          curl -fsSL --retry 3 "$base/module.json" -o published.json
+          cmp module.json published.json
+          curl -fsSL --retry 3 "$base/das-ja-${GITHUB_REF_NAME#v}.zip" -o published.zip
+          python3 package.py --verify published.zip

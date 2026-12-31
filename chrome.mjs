@@ -103,13 +103,19 @@ function joiner(socket){
       });
       await page('Page.startScreencast',{format:'jpeg',quality:90});
     };
+    const viewport=async(width,height,scale)=>{
+      const w=Math.round(width/scale),h=Math.round(height/scale);
+      await page('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:scale,mobile:false});
+      await until(`innerWidth===${w} && innerHeight===${h}`,'画面サイズを変更できません');
+      await sleep(300);
+    };
     const twin=async()=>{ const other=await open(browserContextId,'/game'); await other.ready(); return other; };
-    return {run,until,shot,film,twin,ready};
+    return {run,until,shot,film,viewport,twin,ready};
   };
 
   return async user=>{
     const {browserContextId}=await send('Target.createBrowserContext');
-    const {run,until,shot,film,twin,ready}=await open(browserContextId,'/join');
+    const {run,until,shot,film,viewport,twin,ready}=await open(browserContextId,'/join');
     await until(`!!document.querySelector('select[name=userId]') && !!game.world`,'ログイン画面が開きません。Foundryとワールドを起動してください');
     const id=await run('game.world.id');
     if(id!==world) throw new Error(`起動中のワールドは ${id} です。${world} でだけ実行します`);
@@ -120,7 +126,7 @@ function joiner(socket){
       document.querySelector('button[name=join]').click(); return true;})()`);
     if(!joined) throw new Error(`${user} で入れません。ほかの画面でログイン中なら閉じてください`);
     await ready();
-    return {run,until,shot,film,twin};
+    return {run,until,shot,film,viewport,twin};
   };
 }
 

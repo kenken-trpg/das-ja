@@ -18,7 +18,10 @@ def summary(rows,repo):
         values=' | '.join(str(counts[k]) for k in ('added','changed','moved','removed'))
         lines.append(f"| {row['target']} | [{name}]({url}) | {row['base']['version']} → {row['version']} | {values} |")
     if len(lines)==2: return ''
-    return '\n'.join(lines)+f'\n\n公開版と開発版はそれぞれ sources.json と比較しています。詳細は[上流検査の実行履歴](https://github.com/{repo}/actions/workflows/upstream-check.yml)の成果物を確認してください。'
+    for row in rows:
+        for label,keys in row.get('classification',{}).items():
+            if keys: lines.append(f"\n- {row['module']} {label} {len(keys)}件")
+    return '\n'.join(lines)+f'\n\n公開版と開発版をそれぞれ sources.json と比較しています。公開版にない旧キーは開発版側で分類します。「公開版で維持」には開発版で移動・削除された旧キーも含みます。詳細は[上流検査の実行履歴](https://github.com/{repo}/actions/workflows/upstream-check.yml)の成果物を確認してください。'
 
 def api(*args):
     return subprocess.check_output(['gh','api',*args],text=True)
