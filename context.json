@@ -634,5 +634,25 @@
       ]
     ],
     "reason": "自動化レベルの名前。完全遮蔽などの「完全」ではない"
+  },
+  "DLO.TrapZone.FIELDS.triggerRegion.label": {
+    "match": [
+      "Trigger",
+      "作動範囲",
+      [
+        "トリガー"
+      ]
+    ],
+    "reason": "罠が作動するリージョン。罠の設定画面・各要素の名前と同じ「作動範囲」に統一"
+  },
+  "DLO.TrapEditor.Card.Origin": {
+    "match": [
+      "Origin",
+      "発射元",
+      [
+        "発生源"
+      ]
+    ],
+    "reason": "罠の攻撃が出てくる場所。要素名や説明文と同じ「発射元」に統一"
   }
 }
