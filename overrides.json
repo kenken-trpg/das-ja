@@ -3519,5 +3519,6 @@
   "DND5ECOMBAT.Invocation.Droits.Alerte.NePlusAfficher": "今後は非表示",
   "DLO.Hidden.Report.Roll": "{skill}：{total}",
   "DLO.Hidden.Report.None": "捜索した範囲に隠されたものはありません。",
-  "DLO.Hidden.Report.TitleAimed": "{name}が{object}の罠を捜索（ロールはプレイヤーに非公開）"
+  "DLO.Hidden.Report.TitleAimed": "{name}が{object}の罠を捜索（ロールはプレイヤーに非公開）",
+  "DND5ECOMBAT.Restauration.Fini": "回復を終える"
 }

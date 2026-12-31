@@ -4627,7 +4627,7 @@
   "DND5ECOMBAT.Restauration.Question": "{item}：どの呪文スロットを回復しますか？（残り{left}レベル分）",
   "DND5ECOMBAT.Restauration.Niveau": "{level}レベル",
   "DND5ECOMBAT.Restauration.Aucun": "なし",
-  "DND5ECOMBAT.Restauration.Fini": "以上",
+  "DND5ECOMBAT.Restauration.Fini": "回復を終える",
   "DND5ECOMBAT.Restauration.Faite": "{item}：呪文スロットを回復しました：{levels}レベル",
   "DND5ECOMBAT.ReactionAllonge": "{mover}があなたの間合いに入りました。リアクションで攻撃しますか？",
   "DND5ECOMBAT.ReactionApproche": "{mover}が近づいてきました。リアクションを使いますか？",
