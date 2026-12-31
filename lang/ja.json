@@ -2629,8 +2629,8 @@
       "RollCard": "捜索ロール",
       "Report": {
         "Title": "{name}が周囲を捜索（ロールはプレイヤーに非公開）",
-        "TitleAimed": "{name}は{object}に罠がないか捜索します（ロールはプレイヤーに非公開）。",
-        "Roll": "{skill}: {total}",
+        "TitleAimed": "{name}が{object}の罠を捜索（ロールはプレイヤーに非公開）",
+        "Roll": "{skill}：{total}",
         "RollAdded": "{skill}：{total}（追加前：{before}）",
         "Added": {
           "die": "各ロールに追加したダイス：{die}（{formula}）、+{total}",
@@ -2639,7 +2639,7 @@
         },
         "Thing": "{thing}、{skill} 難易度{dc}：{outcome}",
         "Named": "{kind}「{name}」",
-        "None": "手の届く範囲に隠されたものはありません。",
+        "None": "捜索した範囲に隠されたものはありません。",
         "NoneAimed": "隠された罠はありません。",
         "Outcome": {
           "found": "発見",
