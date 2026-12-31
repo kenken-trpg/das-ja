@@ -1,0 +1,276 @@
+{
+  "dnd5e-combat": {
+    "commit": "174a4c17c7b8f8d102360a3ddb53ad5d585b2ec6",
+    "strings": {
+      "DND5ECOMBAT.Opposition.SansMJ": {
+        "en": "No GM connected: the effect can't be applied to this creature.",
+        "ja": "GMが接続していないため、このクリーチャーに効果を適用できません。"
+      },
+      "DND5ECOMBAT.Reglage.legendaryActions.Nom": {
+        "en": "Legendary actions (NPCs)",
+        "ja": "伝説的アクション（NPC）"
+      },
+      "DND5ECOMBAT.Reglage.legendaryActions.Aide": {
+        "en": "A legendary action is taken right after another creature's turn. By hand: it is up to the GM to take it before calling the next turn. Ask the GM: when a turn ends and a creature the GM plays can take a legendary action, the turn waits and a window lists the actions it can take, and \"None\" (closed as \"none\" when the combat window delay runs out). The action chosen is used as from the sheet; once it is settled, the GM presses \"next turn\" as usual. After \"None\", the turn passes at once.",
+        "ja": "伝説的アクションは、別のクリーチャーのターンが終わった直後に行います。「手動」では、GMが次のターンに進む前に実行します。「ターン終了ごとにGMに確認」では、GMが操作するクリーチャーに実行可能なアクションがある場合、進行を止め、候補と「実行しない」を表示します。制限時間を過ぎると「実行しない」として閉じます。選んだアクションはシートから使った場合と同様に処理されます。処理後、GMは通常どおり「次のターン」を押します。「実行しない」を選ぶとすぐに次へ進みます。"
+      },
+      "DND5ECOMBAT.Reglage.legendaryActions.auto": {
+        "en": "By hand",
+        "ja": "手動"
+      },
+      "DND5ECOMBAT.Reglage.legendaryActions.ask": {
+        "en": "Ask the GM after each turn",
+        "ja": "ターン終了ごとにGMに確認"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Titre": {
+        "en": "Legendary action — {name}",
+        "ja": "伝説的アクション — {name}"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Question": {
+        "en": "{ended}'s turn has just ended. {name} has {left} of {max} legendary actions left. Take one before the next turn?",
+        "ja": "{ended}のターンが終わりました。{name}の伝説的アクションは最大{max}回のうち残り{left}回です。次のターンに進む前に実行しますか？"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Bouton": {
+        "en": "{name} ({cost})",
+        "ja": "{name}（消費{cost}）"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Aucune": {
+        "en": "None",
+        "ja": "実行しない"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Faite": {
+        "en": "Legendary action done: press “next turn” when you are ready ({name}'s turn is still on).",
+        "ja": "伝説的アクションを実行しました。準備ができたら「次のターン」を押してください（現在はまだ{name}のターンです）。"
+      },
+      "DND5ECOMBAT.ActionLegendaire.Patience": {
+        "en": "The GM ends this turn once the legendary action is done.",
+        "ja": "伝説的アクションの処理後、GMがこのターンを終了します。"
+      },
+      "DND5ECOMBAT.Chance.Aide": {
+        "en": "Spend a Luck Point to roll with Advantage ({item}, {left} left)",
+        "ja": "幸運点を1点消費して有利でロールします（{item}、残り{left}点）"
+      },
+      "DND5ECOMBAT.Chance.AideAnnule": {
+        "en": "Spend a Luck Point to cancel the Disadvantage: one d20 ({item}, {left} left)",
+        "ja": "幸運点を1点消費して不利を打ち消し、d20を1個振ります（{item}、残り{left}点）"
+      },
+      "DND5ECOMBAT.Chance.CarteAvant": {
+        "en": "{item}: {name} spends a Luck Point — {what} with Advantage",
+        "ja": "{item}：{name}は幸運点を1点消費 — {what}を有利でロール"
+      },
+      "DND5ECOMBAT.Chance.CarteAnnule": {
+        "en": "{item}: {name} spends a Luck Point — {what}, the Disadvantage is cancelled",
+        "ja": "{item}：{name}は幸運点を1点消費 — {what}の不利を打ち消しました"
+      },
+      "DND5ECOMBAT.Chance.CarteRendu": {
+        "en": "{item}: {name}’s roll with a Luck Point is not the one that counts — the Luck Point is given back",
+        "ja": "{item}：{name}が幸運点を使ったロールが採用されなかったため、幸運点を戻しました"
+      },
+      "DND5ECOMBAT.Chance.CarteRienARendre": {
+        "en": "{item}: {name}’s roll with a Luck Point is not the one that counts — no Luck Point is spent, none to give back",
+        "ja": "{item}：{name}が幸運点を選んだロールは採用されませんでした。幸運点の消費も返還もありません"
+      },
+      "DND5ECOMBAT.Chance.NonDepense": {
+        "en": "{name} rolled with a Luck Point that could not be spent: take it off the sheet by hand.",
+        "ja": "{name}は幸運点を使ってロールしましたが、点数を減らせませんでした。シートで手動で減らしてください。"
+      },
+      "DND5ECOMBAT.Reglage.luckBeforeRoll.Nom": {
+        "en": "Lucky: Luck Point before the roll",
+        "ja": "幸運の特技：ロール前に幸運点を使う"
+      },
+      "DND5ECOMBAT.Reglage.luckBeforeRoll.Aide": {
+        "en": "A character with the Lucky feat and a Luck Point left gets a fourth button, “Advantage (Luck Point)”, in the d20 roll window of an attack roll, a saving throw or an ability check. Only when the system’s own roll window opens: a roll that leaves by itself (attacks do by default, see “Automatic roll”) or that another window handles has no button. Off: Lucky is offered after the roll only, except for attack rolls when the Lucky box of the “Automatic roll” table (Automation tab) is ticked.",
+        "ja": "「幸運」の特技を持ち、幸運点が残っているキャラクターは、攻撃ロール、セーヴィング･スロー、能力値判定のd20ロール画面で4つ目のボタン「有利（幸運点）」を使えます。システム標準のロール画面が開く場合に限ります。自動ロール（攻撃は既定で自動。「ロールの自動化」を参照）や別画面でのロールには表示されません。無効時はロール後にだけ幸運点の使用を確認します。ただし、自動化タブの「ロールの自動化」表で「幸運」が有効な攻撃ロールは例外です。"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.Cotes": {
+        "en": "{players}: what a player's computer rolls. {gm}: what the GM's computer rolls, even for a player's character.",
+        "ja": "{players}：プレイヤーの端末で行うロール。{gm}：GMの端末で行うロール（プレイヤーのキャラクターを含む）。"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.ApplicationNote": {
+        "en": "Off: the GM sees the result and chooses whether to apply it.",
+        "ja": "無効にすると、GMが結果を見て適用するか決めます。"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.Chanceux": {
+        "en": "Lucky feat: always open the attack roll window",
+        "ja": "幸運の特技：攻撃ロール画面を常に開く"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.ChanceuxNote": {
+        "en": "For a character with this feat and at least one Luck Point, even when the roll goes by itself for the others.",
+        "ja": "この特技を持ち、幸運点が1点以上残っているキャラクターが対象です。他のキャラクターが自動でロールする場合でも画面を開きます。"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.DesNiveau": {
+        "en": "from the {level} level",
+        "ja": "レベル{level}から"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.playersAide": {
+        "en": "What a player's computer rolls",
+        "ja": "プレイヤーの端末で行うロール"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.npcAide": {
+        "en": "What the GM's computer rolls, even for a player's character",
+        "ja": "GMの端末で行うロール（プレイヤーのキャラクターを含む）"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.npc": {
+        "en": "GM",
+        "ja": "GM"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.Ligne.damage": {
+        "en": "Damage and healing roll",
+        "ja": "ダメージと回復のロール"
+      },
+      "DND5ECOMBAT.Reglages.JetAuto.Ligne.apply": {
+        "en": "Damage and healing applied",
+        "ja": "ダメージと回復の適用"
+      },
+      "DND5ECOMBAT.ReglagesTransfert.Nom.damageFlow": {
+        "en": "Damage and healing",
+        "ja": "ダメージと回復"
+      },
+      "DND5ECOMBAT.ReglagesTransfert.Nom.quickRolls": {
+        "en": "Rolls without dialog (attack, damage, healing)",
+        "ja": "確認画面なしでロール（攻撃、ダメージ、回復）"
+      },
+      "DND5ECOMBAT.ReglagesTransfert.Nom.fastAttack": {
+        "en": "Mouse attacks skip the dialog",
+        "ja": "マウスで攻撃するときに確認画面を省く"
+      },
+      "DND5ECOMBAT.Zone.Placer": {
+        "en": "{item}: place the area — nothing is spent before that (right-click or Esc to give up).",
+        "ja": "{item}：範囲を配置してください。配置するまでリソースは消費されません（右クリックまたはEscで中止）。"
+      },
+      "DND5ECOMBAT.Zone.NonCreee": {
+        "en": "{item}: the area could not be created (details in console). The card's \"Place Measured Template\" button remains usable.",
+        "ja": "{item}：範囲を作成できませんでした（詳細はコンソールを参照）。カードの「範囲テンプレートを配置」ボタンは引き続き使えます。"
+      }
+    }
+  },
+  "darsh-dnd-ui": {
+    "commit": "2f19c58596364966f40ad9c144d34efa777521a8",
+    "strings": {
+      "DDU.SettingsWindow.Tool.iconPack.Name": {
+        "en": "Cursors and icon pack",
+        "ja": "カーソルとアイコンパック"
+      },
+      "DDU.SettingsWindow.Tool.iconPack.Hint": {
+        "en": "The board's cursor set, and the basic actions' icons in the Bar: for the table (GM) or for this browser.",
+        "ja": "マップのカーソルとバーの基本アクションのアイコンを、卓全体（GM）またはこのブラウザー用に設定します。"
+      },
+      "DDU.SettingsWindow.Tool.iconPack.Button": {
+        "en": "Choose",
+        "ja": "選ぶ"
+      },
+      "DDU.Pack.Title": {
+        "en": "Cursors and icon pack",
+        "ja": "カーソルとアイコンパック"
+      },
+      "DDU.Pack.Sets": {
+        "en": "Cursor set",
+        "ja": "カーソルセット"
+      },
+      "DDU.Pack.SetTable": {
+        "en": "For the table",
+        "ja": "卓全体"
+      },
+      "DDU.Pack.SetsHint": {
+        "en": "A cursor changed in a pack keeps its image, whatever the set. “Original Alpha”: DAS's first cursors.",
+        "ja": "パックで個別に変更したカーソル画像は、セットを変えても維持されます。「初期アルファ版」はDAS初期のカーソルです。"
+      },
+      "DDU.Pack.SetDefault": {
+        "en": "Cursor of the chosen set",
+        "ja": "選んだセットのカーソル"
+      },
+      "DDU.Pack.Set.gold": {
+        "en": "Old Gold",
+        "ja": "古びた金"
+      },
+      "DDU.Pack.Set.bone": {
+        "en": "Bone White",
+        "ja": "骨白"
+      },
+      "DDU.Pack.Set.alpha": {
+        "en": "Original Alpha",
+        "ja": "初期アルファ版"
+      },
+      "DDU.Pack.Set.same": {
+        "en": "Same as the table ({name})",
+        "ja": "卓と同じ（{name}）"
+      },
+      "DDU.Pack.IconSets": {
+        "en": "Action icon set",
+        "ja": "アクションアイコンセット"
+      },
+      "DDU.Pack.IconSetsHint": {
+        "en": "The basic-action icons in the Bar. An icon changed in a pack keeps its image, whatever the set. “Core icons”: the icons from before.",
+        "ja": "バーの基本アクション用アイコンです。パックで個別に変更した画像は、セットを変えても維持されます。「Coreアイコン」は従来のアイコンです。"
+      },
+      "DDU.Pack.IconSetDefault": {
+        "en": "Icon of the chosen set",
+        "ja": "選んだセットのアイコン"
+      },
+      "DDU.Pack.IconSet.core": {
+        "en": "Core icons",
+        "ja": "Coreアイコン"
+      },
+      "DDU.Pack.IconSet.pen": {
+        "en": "Scratched Quill",
+        "ja": "かすれた羽根ペン"
+      },
+      "DDU.Pack.Actions": {
+        "en": "Basic action icons, one by one",
+        "ja": "基本アクションのアイコンを個別に設定"
+      },
+      "DDU.Pack.Cursors": {
+        "en": "Board cursors, one by one",
+        "ja": "マップのカーソルを個別に設定"
+      },
+      "DDU.Pack.Clear": {
+        "en": "Back to the original image",
+        "ja": "元の画像に戻す"
+      },
+      "DDU.Pack.Missing": {
+        "en": "Image not found on this Foundry: the original icon or cursor shows instead.",
+        "ja": "このFoundryに画像が見つからないため、元のアイコンまたはカーソルを表示します。"
+      },
+      "DDU.Pack.Cursor.loot": {
+        "en": "Search",
+        "ja": "捜索"
+      },
+      "DDU.Pack.Cursor.lootFar": {
+        "en": "Search or mechanism, too far",
+        "ja": "捜索または仕掛け（遠すぎる）"
+      },
+      "DDU.Pack.Cursor.lootGo": {
+        "en": "Search or mechanism, walk there",
+        "ja": "捜索または仕掛け（その場所へ移動）"
+      },
+      "DDU.Pack.Cursor.disarm": {
+        "en": "Disarm",
+        "ja": "解除"
+      },
+      "DDU.Pack.Cursor.disarmFar": {
+        "en": "Disarm, too far",
+        "ja": "解除（遠すぎる）"
+      },
+      "DDU.Pack.Cursor.locked": {
+        "en": "Locked",
+        "ja": "施錠中"
+      },
+      "DDU.Pack.Cursor.use": {
+        "en": "Mechanism",
+        "ja": "仕掛け"
+      },
+      "DDU.Pack.Cursor.steal": {
+        "en": "Pickpocketing",
+        "ja": "スリ"
+      },
+      "DDU.Pack.Cursor.shop": {
+        "en": "Merchant",
+        "ja": "商人"
+      },
+      "DDU.Pack.InForce": {
+        "en": "A pack of your own replaces the table's whole: its empty entries show the icon or cursor of the chosen set, not those of the table's pack.",
+        "ja": "個人パックは卓のパック全体に優先します。空欄の項目には、選んだセットのアイコンやカーソルが表示されます。"
+      }
+    }
+  }
+}

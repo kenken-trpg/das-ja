@@ -146,3 +146,9 @@ DASの設定のHomebrewタブに出る紹介文は、言語ファイルではな
 4. Releasesで下書きの内容と添付ファイルを確認して公開します。公開時に別のワークフローがタグ固有のURLから配布物を取得し、タグの内容と照合します。失敗した場合は公開済みの配布物を確認してください。自動で公開を取り消す処理はありません。
 
 手元で作成する場合は `python3 package.py`、既存ZIPを読み取り専用で照合する場合は `python3 package.py --verify ファイル名.zip` を実行します。
+
+## 開発版の先行翻訳
+
+preview-translations.json に、上流の開発コミットと確認済みの原文・訳を記録します。対象コミットをローカルの upstream/ に取得してから `python3 preview.py` を実行すると、キーと変数を照合し、配布用辞書を基に .build/preview-ja.json を生成します。開発版で移動・削除された旧キーも、この辞書に残ります。
+
+専用ワールドに対象のDAS開発版を用意し、`DAS_TRANSLATION_PREVIEW=.build/preview-ja.json node screen-check.mjs` で確認します。翻訳を正式版に取り込む際は、公開タグの原文を再確認して overrides.json と翻訳基準を更新します。

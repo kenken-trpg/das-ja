@@ -156,6 +156,24 @@ const scenarios={
   },
   '戦闘：シールドの呪文':help=>shield(help,true),
   '戦闘：シールドを辞退':help=>shield(help,false),
+  '戦闘：GMのダメージ適用確認':async({gm,pl,strike})=>{
+    const old=await gm("return game.settings.get('dnd5e-combat','damageFlow')");
+    try{
+      await gm(`await game.settings.set('dnd5e-combat','damageFlow','validate');
+        await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
+      await strike();
+      await gm("await P.saw('DND5ECOMBAT.Degats.ValiderTitre')");
+      await pl("if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('GMの確認前にプレイヤーのHPが減りました')");
+      await gm(`if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('確認前にダメージが入りました');
+        const apply=[...document.querySelectorAll('.dnd5e-combat-damage-validate button')]
+          .find(b=>b.innerText.trim()===game.i18n.localize('DND5ECOMBAT.Degats.Appliquer'));
+        if(!apply)throw new Error('GMの適用ボタンがありません');
+        apply.click();await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'ダメージが入りません')`);
+      await pl("await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'プレイヤーにHPが反映されません')");
+    }finally{
+      await gm(`await game.settings.set('dnd5e-combat','damageFlow',${JSON.stringify(old)})`);
+    }
+  },
   '戦闘：カウンタースペル':async({gm,pl})=>{
     await gm(`await P.equip(P.hero,'counterspell');await P.equip(P.enemy,'magic-missile');await P.enemy.update({x:200,y:500},{teleport:true});
       await P.fight(P.enemy,P.hero);P.dice(2);

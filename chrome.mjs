@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process';
 const url=process.env.FOUNDRY_URL || 'http://localhost:30000';
 const chrome=process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const world='das-ja-check';
+const previewBytes=process.env.DAS_TRANSLATION_PREVIEW ? fs.readFileSync(process.env.DAS_TRANSLATION_PREVIEW) : null;
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const local=f=>new URL(f,import.meta.url);
 
@@ -53,7 +54,7 @@ function joiner(socket){
     const file=local('.'+new URL(request.url).pathname.replace(/^.*\/modules\/das-ja/,''));
     const type=file.pathname.endsWith('.json')?'application/json':'text/javascript';
     send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:type}],
-      body:fs.readFileSync(file).toString('base64')},session).catch(()=>{});
+      body:(previewBytes && file.href===local('lang/ja.json').href ? previewBytes : fs.readFileSync(file)).toString('base64')},session).catch(()=>{});
   };
   socket.onmessage=({data})=>{
     const m=JSON.parse(data), p=pending.get(m.id);
