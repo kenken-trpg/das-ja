@@ -3,7 +3,7 @@
 Fetches each upstream repository, compares en.json, writes update-report.md.
 The upstream working trees and the translations are left alone.
 """
-import json,subprocess
+import argparse,json,subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from build import flatten,normalize,overrides,read,render
@@ -61,20 +61,38 @@ def report(name,lock,commit,version,d):
         +('- overrides.json から削除してください\n' if fixed else '') for k,s,t,fixed in d['removed']])
     return out
 
-if __name__=='__main__':
-    locks=read('sources.json')
-    ja=dict(flatten(read('lang/ja.json')))
-    with ThreadPoolExecutor() as pool: heads=dict(zip(locks,pool.map(fetch,locks)))
-    out=['# DASの更新で変わった原文\n']
+def release(name):
+    tag=subprocess.check_output(['gh','api',f'repos/Darshyne/{name}/releases/latest','--jq','.tag_name'],text=True).strip()
+    git(name,'fetch','--quiet','--depth=1','origin','refs/tags/'+tag)
+    return git(name,'rev-parse','FETCH_HEAD^{commit}').strip()
+
+def scan(locks,ja,ref,fetcher):
+    with ThreadPoolExecutor() as pool: heads=dict(zip(locks,pool.map(fetcher,locks)))
+    rows=[]
+    out=[f'## {ref}\n']
     for name,lock in locks.items():
         commit=heads[name]
-        if commit==lock['commit']:
-            print(f'{name} {lock["version"]}: 更新なし')
-            continue
         version=at(name,commit,'module.json')['version']
         d=compare(*(dict(flatten(at(name,c,'lang/en.json'))) for c in (lock['commit'],commit)),ja)
-        print(f'{name} {lock["version"]} → {version}: 変更{len(d["changed"])} 追加{len(d["added"])} '
-              f'キー名変更{len(d["moved"])} 削除{len(d["removed"])}')
-        out+=report(name,lock,commit,version,d)
+        counts={k:len(v) for k,v in d.items()}
+        rows.append(dict(module=name,target=ref,base=lock,commit=commit,version=version,counts=counts))
+        print(f'{ref} {name} {lock["version"]} → {version}: 変更{counts["changed"]} 追加{counts["added"]} '
+              f'キー名変更{counts["moved"]} 削除{counts["removed"]}')
+        if any(counts.values()): out+=report(name,lock,commit,version,d)
+    return rows,out
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--releases',action='store_true',help='GitHubの最新正式リリースも比較する')
+    args=parser.parse_args()
+    locks=read('sources.json')
+    ja=dict(flatten(read('lang/ja.json')))
+    rows,out=scan(locks,ja,'開発版',fetch)
+    if args.releases:
+        released,details=scan(locks,ja,'公開版',release)
+        rows=released+rows
+        out=details+out
+    out.insert(0,'# DASの更新で変わった原文\n')
+    Path('update-report.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
     Path('update-report.md').write_text('\n'.join(out))
     print('詳細は update-report.md')

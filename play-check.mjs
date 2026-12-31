@@ -9,6 +9,61 @@ const filter=process.argv[2] ?? '', film=process.env.DAS_FILM;
 let stop=false;
 process.on('SIGINT',()=>{ if(!stop) console.error('中断します。ワールドを元に戻しています…'); stop=true; });
 
+async function shield({gm,pl,strike},cast){
+  await gm(`await P.equip(P.hero,'shield');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
+  const slots=await gm('return P.hero.actor.system.spells.spell1.value');
+  await strike();
+  await pl(`await P.saw('DND5ECOMBAT.ReactionTouche');await P.saw('DND5ECOMBAT.ReactionCoupArrete')`);
+  if(cast){
+    await pl(`await P.press(P.hero.actor.items.find(i=>i.system.identifier==='shield').name)`);
+    await gm(`await P.wait(1500);if(P.hero.actor.system.attributes.hp.value<40)throw new Error('《シールド》を使っても攻撃が命中しました')`);
+  }else{
+    await pl("await P.press('DND5ECOMBAT.NePasReagir')");
+    await gm(`await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'辞退した攻撃のダメージが入りません');
+      if(P.hero.actor.system.spells.spell1.value!==${slots})throw new Error('辞退したのにスロットが消費されました')`);
+  }
+}
+
+async function trade({gm,pl},mode){
+  const balances='[P.hero.actor.system.currency.gp,P.ally.actor.system.currency.gp]';
+  const [buyer,seller]=await gm('return '+balances);
+  const offer=async amount=>{
+    await pl(`const field=()=>document.querySelector('.dlo-trade-mine [data-coin=gp]');
+      await P.until(field,'取引の画面が開きません');
+      const i=field();i.value=${amount};i.dispatchEvent(new Event('change',{bubbles:true}))`);
+    await gm(`await P.until(()=>document.querySelector('.dlo-trade-theirs')?.innerText.includes('${amount}'),'提示額が届きません')`);
+  };
+  const approve=async()=>{
+    await gm("await P.press('DLO.Trade.Accept')");
+    await pl(`await P.until(()=>document.querySelector('.dlo-trade-theirs .dlo-trade-ok'),'承認されません');
+      await P.saw('DLO.Trade.Accepted')`);
+  };
+  const waiting=()=>pl(`await P.until(()=>document.querySelector('.dlo-trade-theirs .dlo-trade-wait'),'承認が解除されません');
+    await P.saw('DLO.Trade.Waiting')`);
+  await pl('P.loot.trade(P.hero,P.ally)');
+  await offer(5);
+  await approve();
+  let paid=5;
+  if(mode==='cancel'){
+    await gm("await P.press('DLO.Trade.Unaccept')");
+    await waiting();
+    await pl("await P.press('DLO.Trade.Cancel')");
+    for(const page of [gm,pl]) await page(`await P.saw('DLO.Trade.Cancelled');
+      await P.until(()=>!document.querySelector('.dlo-trade-mine'),'取引画面が閉じません')`);
+    paid=0;
+  }else{
+    if(mode==='revise'){
+      paid=8;
+      await offer(paid);
+      await waiting();
+      await approve();
+    }
+    await pl(`await P.press('DLO.Trade.Accept');await P.saw('DLO.Trade.Done');await P.saw('DLO.Trade.Chat')`);
+    await gm("await P.saw('DLO.Trade.Done')");
+  }
+  await gm(`await P.until(()=>{const [a,b]=${balances};return a===${buyer-paid} && b===${seller+paid}},'取引後の所持金が一致しません')`);
+}
+
 /* A scenario gets both pages. gm(code) and pl(code) run code there; `P` is dasPlay (play-page.js). */
 const scenarios={
   '罠の発動':async({gm,pl,trap})=>{
@@ -36,14 +91,9 @@ const scenarios={
       P.loot.openContainer(P.chest,P.hero);await P.wait(500);await P.press('DLO.Window.TakeAll')`);
     await gm(`await P.saw('DLO.Chat.Took')`);
   },
-  '取引':async({gm,pl})=>{
-    await pl(`P.loot.trade(P.hero,P.ally);await P.until(()=>document.querySelector('.dlo-trade-mine [data-coin=gp]'),'取引の画面が開きません');
-      const i=document.querySelector('.dlo-trade-mine [data-coin=gp]');i.value=5;i.dispatchEvent(new Event('change',{bubbles:true}))`);
-    await gm(`await P.until(()=>[...document.querySelectorAll('.dlo-trade-theirs')].some(e=>/5/.test(e.innerText)),'相手の提示が届きません');
-      await P.press('DLO.Trade.Accept')`);
-    await pl(`await P.saw('DLO.Trade.Accepted');await P.press('DLO.Trade.Accept');await P.saw('DLO.Trade.Done');await P.saw('DLO.Trade.Chat')`);
-    await gm(`await P.saw('DLO.Trade.Done')`);
-  },
+  '取引':help=>trade(help,'accept'),
+  '取引：承認を取り消して中止':help=>trade(help,'cancel'),
+  '取引：金額変更後の再承認':help=>trade(help,'revise'),
   'スリ':async({gm,pl})=>{
     await pl(`P.dice(20);P.loot.steal(P.victim,P.hero,'coins');await P.saw('DLO.Steal.SuccessWhat')`);
     await pl(`P.dice(1);P.loot.steal(P.victim,P.hero,P.victim.actor.items.contents[0].id);await P.saw('DLO.Steal.Caught')`);
@@ -104,13 +154,8 @@ const scenarios={
       await P.saw('DND5ECOMBAT.DistanceQuestion',12);await P.press('DND5ECOMBAT.DistanceAucune')`);
     await gm(`await P.until(()=>P.enemy.actor.system.attributes.hp.value<40,'機会攻撃のダメージが入りません')`);
   },
-  '戦闘：シールドの呪文':async({gm,pl,strike})=>{
-    await gm(`await P.equip(P.hero,'shield');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
-    await strike();
-    await pl(`await P.saw('DND5ECOMBAT.ReactionTouche');await P.saw('DND5ECOMBAT.ReactionCoupArrete');
-      await P.press(P.hero.actor.items.find(i=>i.system.identifier==='shield').name)`);
-    await gm(`await P.wait(1500);if(P.hero.actor.system.attributes.hp.value<40)throw new Error('《シールド》を使っても攻撃が命中しました')`);
-  },
+  '戦闘：シールドの呪文':help=>shield(help,true),
+  '戦闘：シールドを辞退':help=>shield(help,false),
   '戦闘：カウンタースペル':async({gm,pl})=>{
     await gm(`await P.equip(P.hero,'counterspell');await P.equip(P.enemy,'magic-missile');await P.enemy.update({x:200,y:500},{teleport:true});
       await P.fight(P.enemy,P.hero);P.dice(2);

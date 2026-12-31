@@ -44,6 +44,22 @@ glossary.json は `[原文の正規表現, 訳文の正規表現, 置換後]` �
 2. 追従するリポジトリごとに `git -C upstream/キー名 checkout コミット` を実行します。sources.json の基準は手順3で変わるので、ここでは upstream.py を使いません。コミットは update-report.md に書かれています。
 3. `python3 build.py --sync`、`python3 audit.py`、`node foundry-test.mjs` を実行します。--sync で sources.json の基準が新しいコミットに変わるので、update-report.md はそれより前に作ってください。
 
+### 上流更新の自動検知
+
+GitHub Actions の「DASの原文の更新確認」は毎日日本時間9時17分に実行予定です。既定ブランチから手動でも実行できます。公開版（GitHub の最新正式リリースのタグ）と開発版（既定ブランチの先端）をそれぞれ sources.json と比較します。版番号が同じでも差分を検出します。両者には重複があるため、件数は合算しません。
+
+差分があれば GitHub Actions のボットが専用の Issue を1件作成し、比較先や件数が変われば本文を更新します。全件の差分がなくなると自動で閉じます。手動で閉じても差分が残っていれば次回作り直します。メモはコメントに書いてください。詳細と集計は各実行の成果物 upstream-report から取得できます。取得エラー時は検査が失敗し、Issue は変更しません。
+
+手元で再現するには GitHub CLI にログインしてから次を実行します。通常の python3 update.py は開発版だけを比較します。どちらでも update-report.md と update-report.json が生成されます。
+
+```sh
+python3 upstream.py
+python3 update.py --releases
+python3 upstream_notice.py
+```
+
+通知の書き込みはワークフロー内で NOTIFY=true を指定したときに有効になります。python3 -m unittest test_upstream では GitHub に書き込まずに検査できます。
+
 ## 画面表示の検査
 
 Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じてから `node screen-check.mjs` を実行します。見えないChromeでDASの設定と主な画面を開き、文字のはみ出し、短い文言の不自然な折り返し、英語や未翻訳キーの残りを一覧にします。2つのタブで同時に調べ、約25秒かかります。`node screen-check.mjs XP` のように名前の一部を付けると、その画面だけを調べます。問題のある画面の画像は screen-report/ に保存されます。
@@ -65,6 +81,16 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 - ほかの人がログイン中、戦闘中、一時停止中のときは実行しません。検査中はワールドを操作しないでください。
 - Ctrl+Cで中断すると、いまの場面を終えてから元に戻します。強制終了したときは play-restore.json が残り、次に実行したときに先に元へ戻します。
 - 出るはずの文言は、訳文ではなく言語ファイルのキーで指定しています。訳を直しても検査を書き換える必要はありません。場面は play-check.mjs にあります。
+
+### シールドと取引の回帰検査
+
+`node play-check.mjs シールド` で呪文を使う場合と辞退する場合を検査します。辞退するとダメージを受け、1レベル呪文スロットが減らないことを確認します。
+
+`node play-check.mjs 取引` で次の3場面を実行します。各場面の直前に双方の所持金を記録します。
+
+- 5gp を提示し、双方の承認後に5gp が移ること。
+- GM が承認を取り消し、プレイヤーが取引を中止すると、両画面に中止通知が出て所持金が変わらないこと。
+- 承認後に提示額を5gp から8gp に変更すると承認が解除され、再承認後に8gp が移ること。
 
 ## 使い方の画像と動画
 
