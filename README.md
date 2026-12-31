@@ -1,6 +1,6 @@
-# DAS 日本語化 0.4.0
+# DAS 日本語化 0.5.0
 
-[Darshyne’s Automation Suite](https://darshyne.github.io/) 向けの非公式日本語パック。Foundry VTT 14 用です。機械翻訳を含む試験版で、用語や文脈の校正、実機検証は未完了です。
+[Darshyne’s Automation Suite](https://darshyne.github.io/) 向けの非公式日本語パック。Foundry VTT 14 用です。説明文は英語原文と照らし合わせて校正しました。短い項目名の一部（797件）には、個別に校正していない機械翻訳が残っています。実際のFoundry画面での表示は未確認の試験版です。
 
 ## 導入
 
@@ -41,8 +41,16 @@ dnd5eja の言語ファイルと2024年版の呪文、クラス、特技、出�
 
 ## 0.4.0 の校正と用語規則
 
-Combat UI、Animations、Shadows & Ambience は表示文言をほぼすべて見直しました。Core、Loot & Trade、Homebrew は46文字以下の短い文言を中心に見直しています。長い設定説明と更新履歴（Nouveautes）には、用語だけを統一した機械翻訳が残っています。
+Combat UI、Animations、Shadows & Ambience は表示文言をほぼすべて見直しました。Core、Loot & Trade、Homebrew は46文字以下の短い文言を中心に見直しています。長い設定説明と更新履歴（Nouveautes）は0.5.0で校正しました。
 
 glossary.json は `[原文の正規表現, 訳文の正規表現, 置換後]` の一覧です。原文が一致した項目だけに、上から順に適用します。変数、タグ、URLは置換しません。cache.jsonl と terms.json の訳に適用し、overrides.json には適用しません。
 
 Core は、バージョン番号が 0.310.0 のまま更新された上流のコミットに追随しています。正確なコミットは sources.json を参照してください。
+
+## 0.5.0 の校正
+
+Core、Loot & Trade、Homebrew などに残っていた説明文を、更新履歴も含めてすべて英語原文から訳し直しました。説明文で引用する設定名やボタン名は、画面上の訳に揃えています。訳は overrides.json に記録しています。
+
+呪文、特徴、アイテムの名称は dnd5eja の訳を優先しました。dnd5eja にない名称は、音訳、英語の併記、英語のままのいずれかで、公式訳とは異なる場合があります。
+
+Loot & Trade が作成するフォルダーの名前を「戦利品 — 容器」「戦利品 — テーブル」に変更しました。作成済みのフォルダー名は変わりません。
