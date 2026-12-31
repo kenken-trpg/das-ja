@@ -624,5 +624,15 @@
       ]
     ],
     "reason": "トークンを目標に指定するボタン。操作名"
+  },
+  "DND5ECOMBAT.Accueil.Niveau.full.Nom": {
+    "match": [
+      "Full",
+      "フル",
+      [
+        "完全"
+      ]
+    ],
+    "reason": "自動化レベルの名前。完全遮蔽などの「完全」ではない"
   }
 }

@@ -29,7 +29,6 @@
   ".DND5ECOMBAT.Apercu.Bonus": "{cover} +{bonus} AC",
   ".DND5ECOMBAT.Debogueur.RoleMJ": "GM",
   ".DND5ECOMBAT.Automatisation.rule.Court": "DAS",
-  ".DND5ECOMBAT.Sauvegarde.DD": "DC {dc} — {ability} {bonus}",
   ".DND5ECOMBAT.Vol.Retour": "+{n} HP",
   ".DND5ECOMBAT.Accueil.Nom": "Darshyne's Automation Suite",
   ".DND5ECOMBAT.Accueil.Version": "DAS · Core {version}",
