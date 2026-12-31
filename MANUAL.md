@@ -2,7 +2,7 @@
 
 [DAS](https://darshyne.github.io/)を日本語で表示するまでの手順と、日本語になる主な画面の紹介です。対応する版と注意点は [README.md](README.md) にあります。
 
-[動画で見る](https://www.youtube.com/watch?v=CKTutZvSp-k)（YouTube、約1分20秒、字幕あり・音声なし）
+[動画で見る](https://www.youtube.com/watch?v=gu3JnxX-gJ0)（YouTube、約1分50秒、音声と字幕あり）
 
 画像はFoundry VTT 14.371、D&D 5e 6.1.2で撮ったものです。導入しているほかのモジュールによって、Foundry本体の文言は少し違うことがあります。
 

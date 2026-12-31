@@ -1,10 +1,13 @@
 // Makes the pictures of MANUAL.md (docs/images/) and the video of the manual (das-ja-manual.mp4).
-// Usage: node manual.mjs [pictures|video]   (Foundry must be running the das-ja-check world; the video needs ffmpeg)
+// Usage: node manual.mjs [pictures|video|mix|narration]
+// Foundry must be running the das-ja-check world, and the video needs ffmpeg. The footage stays in .build/manual/:
+// "mix" only puts it together again, with the voices of .build/voice/<name>.wav and the music of bgm.mjs.
+// "narration" writes the spoken lines to .build/voice/narration.jsonl, for the text-to-speech (see DEVELOPMENT.md).
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {launch} from './chrome.mjs';
+import {bgm} from './bgm.mjs';
 const images='docs/images', movie='das-ja-manual.mp4', only=process.argv[2] ?? '';
 const manifest=JSON.parse(fs.readFileSync('module.json')).manifest;
 const W=1500, H=726, STRIP=84;
@@ -24,14 +27,26 @@ const windows={
   trap:`return await opened(()=>dasCheck.run('罠の設定',[]))`,
   homebrew:`return await opened(()=>dasCheck.run('Homebrew作成',[]))`
 };
-/** Scenes of play-check.mjs, with what the strip under the picture says, and the moment (0 to 1) of the still for MANUAL.md. */
+/** Scenes of play-check.mjs, with what the strip under the picture says, the moment (0 to 1) of the still for MANUAL.md, and the voice. */
 const scenes=[
-  ['機会攻撃','機会攻撃：敵が間合いから出ると、リアクションを使うか尋ねられます','reaction',.25],
-  ['シールド','《シールド》：攻撃が命中したときに、使うかどうかを選べます'],
-  ['小休憩','小休憩：回復する呪文スロットを選びます','rest',.78],
-  ['取引','取引：渡すものを決め、2人が合意すると成立します','trade',.5]];
+  ['機会攻撃','機会攻撃：敵が間合いから出ると、リアクションを使うか尋ねられます','reaction',.25,'05-reaction'],
+  ['シールド','《シールド》：攻撃が命中したときに、使うかどうかを選べます',null,0,'06-shield'],
+  ['小休憩','小休憩：回復する呪文スロットを選びます','rest',.78,'07-rest'],
+  ['取引','取引：渡すものを決め、2人が合意すると成立します','trade',.5,'08-trade']];
+/** What the voice says. English words are in kana: the text-to-speech does not read them the way they are meant. */
+const lines={
+  '00-title':'ダス日本語化の使い方です。ファウンドリーで、ディーアンドディーの戦闘や取引を自動化するモジュール、ダスを、日本語で表示します。',
+  '01-install':'まず、導入します。ファウンドリーの起動画面で、モジュールを入手、を押し、ユーアールエルを指定、の欄に、画面のアドレスを貼り付けます。ダス本体は、別に導入してください。',
+  '02-language':'次に、ゲーム設定で、表示言語を日本語にします。プレイヤーも、それぞれ設定してください。',
+  '03-modules':'ワールドのモジュール管理で、日本語化と、使いたいダスのモジュールを有効にします。',
+  '04-settings':'これで、ダスの設定画面が日本語になります。',
+  '05-reaction':'戦闘中の確認も日本語です。敵が間合いから出ると、機会攻撃をするか尋ねられます。',
+  '06-shield':'攻撃が命中したときは、シールドの呪文で防ぐかどうかを選べます。',
+  '07-rest':'小休憩では、回復する呪文スロットを選びます。',
+  '08-trade':'取引では、渡すものを決めて、二人が合意すると成立します。',
+  '09-end':'誤訳や表示の崩れを見つけたら、ギットハブで教えてください。ご覧いただき、ありがとうございました。'};
 
-const temp=fs.mkdtempSync(path.join(os.tmpdir(),'das-manual-'));
+const temp='.build/manual', voices='.build/voice';
 const ffmpeg=args=>{
   const r=spawnSync('ffmpeg',['-v','error','-y',...args],{encoding:'utf8'});
   if(r.status!==0) throw new Error('ffmpegに失敗しました: '+(r.error?.message ?? r.stderr));
@@ -66,58 +81,99 @@ async function draw(page,file,html,height){
 const picture=name=>`<img style="max-width:1400px;max-height:560px;border:1px solid #555" src="data:image/png;base64,${fs.readFileSync(path.join(images,name+'.png')).toString('base64')}">`;
 const title=t=>`<div style="font-size:46px;font-weight:700">${t}</div>`;
 const cards=()=>[
-  [4,title('DAS 日本語化の使い方')+'<div>Darshyne’s Automation Suiteを日本語で表示する、非公式の言語パックです</div>'],
-  [8,title('1. 導入する')+`<div>Foundryの起動画面でモジュールの一覧を開き、「モジュールを入手」（Install Module）を押します<br>下の「URLを指定」（Manifest URL）に次を貼り付けて導入します</div>
+  ['00-title',4,title('DAS 日本語化の使い方')+'<div>Darshyne’s Automation Suiteを日本語で表示する、非公式の言語パックです</div>'],
+  ['01-install',8,title('1. 導入する')+`<div>Foundryの起動画面でモジュールの一覧を開き、「モジュールを入手」（Install Module）を押します<br>下の「URLを指定」（Manifest URL）に次を貼り付けて導入します</div>
     <div style="font:26px monospace;background:#2a2e38;padding:14px 22px;border-radius:8px">${manifest}</div><div style="font-size:24px;color:#bbb">DAS本体は別に導入してください</div>`],
-  [6,title('2. 表示言語を日本語にする')+picture('language')],
-  [6,title('3. ワールドで有効にする')+picture('modules')],
-  [6,title('DASの設定が日本語になります')+picture('settings')]];
-const last=[6,title('困ったときは')+'<div>使い方と注意点は README と MANUAL にあります<br>誤訳や表示の崩れは GitHub の Issues へお願いします</div><div style="font:26px monospace">github.com/kenken-trpg/das-ja</div>'];
+  ['02-language',6,title('2. 表示言語を日本語にする')+picture('language')],
+  ['03-modules',6,title('3. ワールドで有効にする')+picture('modules')],
+  ['04-settings',6,title('DASの設定が日本語になります')+picture('settings')]];
+const last=['09-end',6,title('困ったときは')+'<div>使い方と注意点は README と MANUAL にあります<br>誤訳や表示の崩れは GitHub の Issues へお願いします</div><div style="font:26px monospace">github.com/kenken-trpg/das-ja</div>'];
 
 async function video(page){
-  for(const [i,[,html]] of [...cards(),last].entries()) await draw(page,path.join(temp,`card${i}.png`),html,H+STRIP);
+  for(const [i,[,,html]] of [...cards(),last].entries()) await draw(page,path.join(temp,`card${i}.png`),html,H+STRIP);
   for(const [i,[,text]] of scenes.entries()) await draw(page,path.join(temp,`strip${i}.png`),`<div style="font-size:32px">${text}</div>`,STRIP);
 }
 
 function film(){
   const dir=path.join(temp,'film');
+  fs.rmSync(dir,{recursive:true,force:true});
   const r=spawnSync(process.execPath,['play-check.mjs',scenes.map(s=>s[0]).join(',')],{stdio:'inherit',env:{...process.env,DAS_FILM:dir}});
   if(r.status!==0) throw new Error('場面の撮影に失敗しました');
-  const cuts=JSON.parse(fs.readFileSync(path.join(dir,'cuts.json')));
+}
+
+const lengthOf=file=>{
+  const r=spawnSync('ffprobe',['-v','error','-show_entries','format=duration','-of','csv=p=0',file],{encoding:'utf8'});
+  if(r.status!==0) throw new Error(file+' の長さを調べられません');
+  return parseFloat(r.stdout);
+};
+
+/** Puts cards, scenes, voices and music together. A part lasts as long as its picture needs, or its voice if that is longer. */
+function mix(){
+  const missing=Object.keys(lines).filter(n=>!fs.existsSync(path.join(voices,n+'.wav')));
+  if(missing.length) throw new Error(`${voices}/ に声がありません: ${missing.join('、')}`);
+  const LEAD=0.4, REST=0.7;   // silence before and after each voice
+  const dir=path.join(temp,'film'), cuts=JSON.parse(fs.readFileSync(path.join(dir,'cuts.json')));
   const frames=fs.readdirSync(path.join(dir,'player')).map(f=>parseInt(f)).sort((a,b)=>a-b);
-  const parts=[], code=['-r','30','-c:v','libx264','-crf','23','-preset','medium','-pix_fmt','yuv420p','-color_range','tv'];
   const same='scale=out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1';   // the parts are joined as they are: they must be alike
-  const card=([seconds],i)=>{ const f=path.join(temp,`card${i}.mp4`); ffmpeg(['-loop','1','-t',String(seconds),'-i',path.join(temp,`card${i}.png`),'-vf',same,...code,f]); parts.push(f); };
+  const code=['-an','-r','30','-c:v','libx264','-crf','23','-preset','medium','-pix_fmt','yuv420p','-color_range','tv'];
+  const parts=[];
+  const part=(voice,least,make)=>{
+    const seconds=Math.ceil(Math.max(least,LEAD+lengthOf(path.join(voices,voice+'.wav'))+REST)*30)/30, file=path.join(temp,voice+'.mp4');
+    make(seconds,file);
+    parts.push({voice,seconds,file});
+  };
+  const card=([voice,least],i)=>part(voice,least,(seconds,file)=>
+    ffmpeg(['-loop','1','-framerate','30','-t',String(seconds),'-i',path.join(temp,`card${i}.png`),'-vf',same,...code,file]));
   cards().forEach(card);
-  scenes.forEach(([name,,still,at],i)=>{
+  scenes.forEach(([name,,still,at,voice],i)=>{
     const {from,to}=cuts.find(c=>c.name.includes(name));
-    const mine=frames.filter(t=>t>=from && t<=to), list=path.join(temp,`list${i}.txt`), f=path.join(temp,`scene${i}.mp4`);
+    const mine=frames.filter(t=>t>=from && t<=to);
     if(!mine.length) throw new Error(`「${name}」の映像がありません`);
     if(still) ffmpeg(['-i',path.join(dir,'player',mine.findLast(t=>t<=from+(to-from)*at)+'.jpg'),'-vf','scale=1200:-2','-q:v','3',path.join(images,still+'.jpg')]);
-    const line=(t,s)=>`file '${path.join(dir,'player',t+'.jpg')}'\nduration ${s}\n`;
-    fs.writeFileSync(list,mine.map((t,j)=>line(t,((mine[j+1] ?? to+1500)-t)/1000)).join('')+line(mine.at(-1),0.04));
-    ffmpeg(['-f','concat','-safe','0','-i',list,'-loop','1','-i',path.join(temp,`strip${i}.png`),
-      '-filter_complex',`[0]fps=30,scale=${W}:${H},setsar=1[a];[1]setsar=1[b];[a][b]vstack=shortest=1,${same}`,...code,f]);
-    parts.push(f);
+    part(voice,(to-mine[0])/1000+1,(seconds,file)=>{
+      const line=(t,s)=>`file '${path.resolve(dir,'player',t+'.jpg')}'\nduration ${s}\n`, end=mine[0]+seconds*1000;
+      const list=path.join(temp,`list${i}.txt`);
+      fs.writeFileSync(list,mine.map((t,j)=>line(t,((mine[j+1] ?? end)-t)/1000)).join('')+line(mine.at(-1),0.04));
+      ffmpeg(['-f','concat','-safe','0','-i',list,'-loop','1','-framerate','30','-i',path.join(temp,`strip${i}.png`),
+        '-filter_complex',`[0]fps=30,scale=${W}:${H},setsar=1,tpad=stop_mode=clone:stop_duration=2[a];[1]setsar=1[b];[a][b]vstack,${same}`,'-t',String(seconds),...code,file]);
+    });
   });
   card(last,cards().length);
-  fs.writeFileSync(path.join(temp,'all.txt'),parts.map(p=>`file '${p}'`).join('\n'));
-  ffmpeg(['-f','concat','-safe','0','-i',path.join(temp,'all.txt'),'-c','copy','-movflags','+faststart',movie]);
+  fs.writeFileSync(path.join(temp,'all.txt'),parts.map(p=>`file '${path.resolve(p.file)}'`).join('\n'));
+  const music=path.join(temp,'bgm.wav');
+  bgm(music);
+  // The voices one after the other; the music under them steps back while they speak.
+  const total=parts.reduce((sum,p)=>sum+p.seconds,0), n=parts.length;
+  let start=0;
+  const delays=parts.map((p,i)=>{ const ms=Math.round((start+LEAD)*1000); start+=p.seconds;
+    return `[${i+2}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-18:TP=-2,aresample=48000,adelay=${ms}:all=1,apad[v${i}]`; });
+  ffmpeg(['-f','concat','-safe','0','-i',path.join(temp,'all.txt'),'-stream_loop','-1','-i',music,
+    ...parts.flatMap(p=>['-i',path.join(voices,p.voice+'.wav')]),'-filter_complex',[...delays,
+      `${parts.map((_,i)=>`[v${i}]`).join('')}amix=inputs=${n}:normalize=0,atrim=0:${total},asplit=2[voice][key]`,
+      `[1:a]aresample=48000,volume=0.2,atrim=0:${total},afade=t=in:d=1.5,afade=t=out:st=${total-3}:d=3[bed]`,
+      '[bed][key]sidechaincompress=threshold=0.02:ratio=20:attack=20:release=400[ducked]',
+      '[voice][ducked]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]'].join(';'),
+    '-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','160k','-t',String(total),'-movflags','+faststart',movie]);
+  fs.writeFileSync(path.join(temp,'parts.json'),JSON.stringify(parts,null,1));
+  console.log(`${movie} を作りました（${total.toFixed(1)}秒）`);
 }
 
 let code=1, chrome;
 try{
-  chrome=await launch();
-  const page=await chrome.join('Gamemaster');
-  if(only!=='video') await pictures(page);
-  if(only!=='pictures'){
-    await video(page);
+  fs.mkdirSync(temp,{recursive:true});
+  if(only==='narration'){
+    fs.mkdirSync(voices,{recursive:true});
+    fs.writeFileSync(path.join(voices,'narration.jsonl'),Object.entries(lines).map(([name,text])=>JSON.stringify({name,text})+'\n').join(''));
+  } else if(only!=='mix'){
+    chrome=await launch();
+    const page=await chrome.join('Gamemaster');
+    if(only!=='video') await pictures(page);
+    if(only!=='pictures') await video(page);
     await chrome.close(); chrome=null;   // play-check.mjs needs the same user
-    film();
-    console.log(movie+' を作りました');
+    if(only!=='pictures') film();
   }
+  if(!['pictures','narration'].includes(only)) mix();
   code=0;
 }catch(e){ console.error(e.message); }
 await chrome?.close();
-fs.rmSync(temp,{recursive:true,force:true});
 process.exit(code);

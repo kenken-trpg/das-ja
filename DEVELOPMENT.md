@@ -73,6 +73,10 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 - 動画の場面は play-check.mjs のものを、押すボタンに枠を付けてゆっくり動かして撮ります。場面の選択と字幕は manual.mjs にあります。
 - モジュール管理の画像には、das-ja とDASだけを写します。
 - 動画はリポジトリに入れません。公開するときはリリースに添付します。
+- 撮った映像は .build/manual/ に残ります。`node manual.mjs mix` は撮り直さずに、声とBGMだけを重ね直します。
+- 動画を作るには、先に声を .build/voice/ に用意します。`node manual.mjs narration` で読み上げる文を narration.jsonl に書き出し、1行ごとに `名前.wav` を作ります。場面の長さは声に合わせて延びます。英語の語は、読みどおりに読ませるためカナで書いています。
+- 公開した動画の声は [Irodori-TTS](https://github.com/Aratako/Irodori-TTS) の VoiceDesign（MITライセンス）で作りました。作ったあとは必ず聞いて、読み間違いがないか確かめてください。
+- BGMは bgm.mjs が計算で作るオリジナルの曲です。ほかの人の曲は使っていません。
 
 ## GitHubでの検査
 
