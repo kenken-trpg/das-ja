@@ -35,6 +35,17 @@ init();
 assert.equal(i18n.localize(trap),trap);
 assert.equal(styles.length,0);
 i18n.lang='ja';
+// Homebrew's description comes from its module.json; a rewritten one must stay untouched.
+const homebrew={description:JSON.parse(read('upstream/darsh-homebrew/module/module.json')).description};
+game.modules.delete('darsh-loot');
+game.modules.set('darsh-homebrew',homebrew);
+init();
+assert.match(homebrew.description,/ベータ版/);
+homebrew.description='rewritten';
+init();
+assert.equal(homebrew.description,'rewritten');
+assert.equal(styles.length,0);
+game.modules.set('darsh-loot',{active:true});
 init();
 // Temporary contrast fix for the XP window: drop it, and this check, once upstream no longer needs it.
 assert.equal(styles.length,1);

@@ -24,16 +24,25 @@ async function connect(){
   const pending=new Map();
   socket.onmessage=({data})=>{
     const m=JSON.parse(data), p=pending.get(m.id);
+    if(m.method==='Fetch.requestPaused') serveLocal(m.params);
     if(!p) return;
     pending.delete(m.id);
     m.error ? p.no(new Error(m.error.message)) : p.ok(m.result);
   };
-  return (method,params={})=>new Promise((ok,no)=>{
+  // The page gets das-ja from this folder, so changes can be checked before they are installed.
+  const serveLocal=({requestId,request})=>{
+    const file=new URL('.'+new URL(request.url).pathname.replace(/^.*\/modules\/das-ja/,''),import.meta.url);
+    const type=file.pathname.endsWith('.json')?'application/json':'text/javascript';
+    send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:type}],
+      body:fs.readFileSync(file).toString('base64')}).catch(()=>{});
+  };
+  const send=(method,params={})=>new Promise((ok,no)=>{
     pending.set(++id,{ok,no});
     socket.send(JSON.stringify({id,method,params}));
     const n=id;
     setTimeout(()=>{ if(pending.delete(n)) no(new Error(method+' が60秒以内に終わりません')); },60000).unref();
   });
+  return send;
 }
 
 async function main(){
@@ -51,6 +60,7 @@ async function main(){
     throw new Error(what);
   };
   await send('Page.enable');
+  await send('Fetch.enable',{patterns:[{urlPattern:'*/modules/das-ja/*'}]});
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('core.language','"ja"')`});
   const {errorText}=await send('Page.navigate',{url:url+'/join'});
   if(errorText) throw new Error(`${url} に接続できません（${errorText}）。Foundryとワールドを起動してください`);
