@@ -31,6 +31,16 @@ cache.jsonl は下訳、terms.json は優先訳です。❶などは原文に現
 2. 追従するリポジトリごとに `git -C upstream/キー名 checkout コミット` を実行します。コミットは update-report.md に書かれています。
 3. `python3 build.py --sync`、`python3 audit.py`、`node foundry-test.mjs` を実行します。--sync で sources.json の基準が新しいコミットに変わるので、update-report.md はそれより前に作ってください。
 
+## 画面表示の検査
+
+Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じてから `node screen-check.mjs` を実行します。見えないChromeでDASの設定と主な画面を開き、文字のはみ出し、短い文言の不自然な折り返し、英語や未翻訳キーの残りを一覧にします。`node screen-check.mjs XP` のように名前の一部を付けると、その画面だけを調べます。問題のある画面の画像は screen-report/ に保存されます。
+
+- 導入済みの das-ja を調べます。手元の訳を調べるには、先にFoundryの das-ja フォルダーを更新してください。
+- ワールド名が違うときは実行しません。検査中は文書とワールド設定の書き込み、一時停止を止めます。
+- 店や罠などの画面には、シーンにキャラクター、商人、死体、罠が必要です。足りないときは「確認できません」と表示します。
+- わざと英字のままにする文言は screen-allowed.json に加えます。開く画面の一覧は screen-page.js にあります。
+- 戦闘中の確認、右クリックメニュー、フロートテキスト、プレイヤー側の画面、卓全体を一時停止する「戦闘開始」は調べません。
+
 ## 0.2.0 の検証と更新
 
 ZIPには compat.mjs も含まれます。更新時は module.json とともに展開してください。Foundry 14.365 が展開時に除外する末尾 prototype の罠関連3件を、日本語で Loot & Trade が有効なときだけ完全なキー名で登録します。
