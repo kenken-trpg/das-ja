@@ -21,6 +21,16 @@ cache.jsonl は下訳、terms.json は優先訳です。❶などは原文に現
 
 新規文の下訳には英日翻訳データ導入済みの macOS 26 で swiftc translate.swift -o /private/tmp/das-translate を実行後、python3 build.py --translate --sync を使います。
 
+## 上流の更新への追従
+
+`python3 update.py` は、各上流リポジトリの最新コミットを取得し、sources.json に記録したコミットと英語原文を比べます。変わった原文、増えた原文、キー名だけ変わった原文、消えた原文を、現在の訳とあわせて update-report.md に書き出します。upstream/ の作業ツリーと訳文は変更しません。
+
+最新コミットには、版番号が同じままの未リリースの変更も含まれます。追従するのは、利用者が導入できる版が出てからにしてください。
+
+1. update-report.md を見ながら、overrides.json を直します。overrides.json の訳はキー名だけで適用されるため、原文が変わっても古い訳が警告なしに残ります。消えたキーが残っていると、再生成は失敗します。
+2. 追従するリポジトリごとに `git -C upstream/キー名 checkout コミット` を実行します。コミットは update-report.md に書かれています。
+3. `python3 build.py --sync`、`python3 audit.py`、`node foundry-test.mjs` を実行します。--sync で sources.json の基準が新しいコミットに変わるので、update-report.md はそれより前に作ってください。
+
 ## 0.2.0 の検証と更新
 
 ZIPには compat.mjs も含まれます。更新時は module.json とともに展開してください。Foundry 14.365 が展開時に除外する末尾 prototype の罠関連3件を、日本語で Loot & Trade が有効なときだけ完全なキー名で登録します。
