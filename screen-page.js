@@ -48,7 +48,7 @@ globalThis.dasCheck = (() => {
         add("はみ出し", e.textContent, `縦${e.scrollHeight - e.clientHeight}px`);
       for (const n of nodes) {
         const t = n.textContent.trim();
-        // U+2060 marks a break chosen on purpose (see README).
+        // U+2060 marks a break chosen on purpose (see DEVELOPMENT.md).
         if (t.length < 2 || t.includes("\u2060") || !japanese.test(t) || style.writingMode !== "horizontal-tb") continue;
         const range = document.createRange();
         const start = n.textContent.indexOf(t);

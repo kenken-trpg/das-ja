@@ -13,7 +13,7 @@ Hooks.on("i18nInit", () => {
     "DLO.TrapEditor.Note.prototype": "このアクターから新しく作成するすべてのトークンに、この罠の設定が適用されます。"
   });
   // Temporary: Loot & Trade 0.29.1 draws the XP window headings dark on dark red in the dark theme.
-  // Remove once upstream fixes .dlo-rw-section h3 (see README).
+  // Remove once upstream fixes .dlo-rw-section h3 (see DEVELOPMENT.md).
   const style = document.createElement("style");
   style.id = "das-ja-xp-headings";
   style.textContent = ".dlo-rewards .dlo-rw-section h3, .dlo-rewards .dlo-rw-section h3 i { color: #fff; }";
