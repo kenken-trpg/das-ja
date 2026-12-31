@@ -152,3 +152,13 @@ DASの設定のHomebrewタブに出る紹介文は、言語ファイルではな
 preview-translations.json に、上流の開発コミットと確認済みの原文・訳を記録します。対象コミットをローカルの upstream/ に取得してから `python3 preview.py` を実行すると、キーと変数を照合し、配布用辞書を基に .build/preview-ja.json を生成します。開発版で移動・削除された旧キーも、この辞書に残ります。
 
 専用ワールドに対象のDAS開発版を用意し、`DAS_TRANSLATION_PREVIEW=.build/preview-ja.json node screen-check.mjs` で確認します。翻訳を正式版に取り込む際は、公開タグの原文を再確認して overrides.json と翻訳基準を更新します。
+
+先行版を入れた専用ワールドでは、操作検査でも確認用辞書を使えます。
+
+```sh
+DAS_TRANSLATION_PREVIEW=.build/preview-ja.json node play-check.mjs '伝説的アクション,ブラウザーのアイコンセット' --resume
+```
+
+伝説的アクションは、実行時に残り回数が減り、GMが次のターンを押すまで待つことを確認します。見送り時は回数を消費せずに次へ進みます。アイコンセットは、卓の設定を引き継いだ場合とブラウザー独自のセットを選んだ場合に、プレイヤーのバーがそれぞれの設定に従って変わることを確認します。
+
+現行版では `node play-check.mjs ダメージ適用 --resume` で承認と拒否の両方を検査します。拒否時は確認画面が閉じ、DASが拒否を処理した後もGMとプレイヤー双方でHPが維持されることを確認します。

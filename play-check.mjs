@@ -9,6 +9,86 @@ const filter=process.argv.slice(2).find(a=>a!=='--resume') ?? '', film=process.e
 let stop=false;
 process.on('SIGINT',()=>{ if(!stop) console.error('中断します。ワールドを元に戻しています…'); stop=true; });
 
+async function iconSets({gm,pl}){
+  const setup=`const {IconPackEditor}=await import('/modules/darsh-dnd-ui/scripts/apps/icon-pack-editor.mjs');
+    const editor=new IconPackEditor();
+    await editor.render(true);
+    const field=name=>editor.element.querySelector('select[name="'+name+'"]');
+    const choose=async(name,value)=>{
+      const old=field(name);old.value=value;old.dispatchEvent(new Event('change',{bubbles:true}));
+      await P.until(()=>field(name)!==old && field(name)?.value===value,'選択が更新されません');
+    };
+    const save=async()=>{
+      editor.element.querySelector('button[data-action=save]').click();
+      await P.until(()=>!document.querySelector('#ddu-pack-editor'),'設定画面が閉じません');
+    };`;
+  const before=await pl("return game.settings.get('darsh-dnd-ui','iconSetMine')");
+  const images=expected=>`await P.until(()=>{
+    const loaded=[...document.querySelectorAll('.ddu-cell img')].filter(i=>i.complete && i.naturalWidth>0);
+    return loaded.length>0 && loaded.some(i=>i.src.includes('/assets/actions/pen/'))===${expected};
+  },'バーのアイコンが選択したセットと一致しません')`;
+  try{
+    await gm(setup+`await choose('setIconTable','core');await save()`);
+    await gm(setup+`await P.saw('DDU.Pack.Title');await P.saw('DDU.Pack.IconSets');await choose('setIconTable','pen');await save()`);
+    await pl(setup+`if(!field('setIconTable').disabled || field('setIconTable').value!=='pen')
+      throw new Error('卓全体の選択がプレイヤー側に届きません');
+      await choose('setIconMine','');await save();`+images(true));
+    await pl(setup+`await choose('setIconMine','core');await save();`+images(false));
+    await pl(setup+`await choose('setIconMine','');await save();`+images(true));
+  }finally{
+    await pl(`await game.settings.set('darsh-dnd-ui','iconSetMine',${JSON.stringify(before)})`);
+  }
+}
+
+async function legendary({gm,pl},use){
+  const next="game.combat.nextTurn().catch(console.error);";
+  await gm(`await game.settings.set('dnd5e-combat','legendaryActions','ask');
+    await P.enemy.actor.update({'system.resources.legact.max':3,'system.resources.legact.spent':0});
+    await P.equip(P.enemy,{name:'検査の伝説的アクション',type:'feat',system:{activities:{
+      dasLegendaryTest:{_id:'dasLegendaryTest',type:'utility',activation:{type:'legendary',value:1},
+        target:{affects:{type:'self'}}}}}});
+    await P.fight(P.hero,P.enemy);${next}`);
+  await gm("await P.saw('DND5ECOMBAT.ActionLegendaire.Question')");
+  if(use){
+    await gm(`await P.press('検査の伝説的アクション');
+      await P.saw('DND5ECOMBAT.ActionLegendaire.Faite',20);
+      if(game.combat.combatant.tokenId!==P.hero.id || P.enemy.actor.system.resources.legact.value!==2)
+        throw new Error('アクション後にターンが維持されないか消費が違います');
+      ${next}`);
+  }else{
+    await gm(`await P.press('DND5ECOMBAT.ActionLegendaire.Aucune')`);
+  }
+  for(const page of [gm,pl]) await page(`await P.until(()=>game.combat.combatant.tokenId===P.enemy.id,'次のターンに進みません');
+    if(P.enemy.actor.system.resources.legact.value!==${use?2:3})throw new Error('伝説的アクションの残り回数が違います')`);
+}
+
+async function damageApplication({gm,pl,strike},applyDamage){
+  const old=await gm("return game.settings.get('dnd5e-combat','damageFlow')");
+  try{
+    await gm(`await game.settings.set('dnd5e-combat','damageFlow','validate');
+      await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
+    await strike();
+    await gm("await P.saw('DND5ECOMBAT.Degats.ValiderTitre')");
+    await pl("if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('GMの確認前にプレイヤーのHPが減りました')");
+    const key=applyDamage?'DND5ECOMBAT.Degats.Appliquer':'DND5ECOMBAT.Degats.NePasAppliquer';
+    await gm(`if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('確認前にダメージが入りました');
+      const apply=[...document.querySelectorAll('.dnd5e-combat-damage-validate button')]
+        .find(b=>b.innerText.trim()===game.i18n.localize(${JSON.stringify(key)}));
+      if(!apply)throw new Error('GMの適用ボタンがありません');
+      apply.click();
+      await P.until(()=>!document.querySelector('.dnd5e-combat-damage-validate'),'GMの確認画面が閉じません')`);
+    if(!applyDamage){
+      await gm(`await P.until(()=>P.trace.some(line=>line.includes('application refused by the GM')),'DASが拒否を処理していません')`);
+      for(const page of [gm,pl]) await page("if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('適用を拒否したのにHPが減りました')");
+      return;
+    }
+    await gm("await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'ダメージが入りません')");
+    await pl("await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'プレイヤーにHPが反映されません')");
+  }finally{
+    await gm(`await game.settings.set('dnd5e-combat','damageFlow',${JSON.stringify(old)})`);
+  }
+}
+
 async function shield({gm,pl,strike},cast){
   await gm(`await P.equip(P.hero,'shield');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
   const slots=await gm('return P.hero.actor.system.spells.spell1.value');
@@ -156,24 +236,8 @@ const scenarios={
   },
   '戦闘：シールドの呪文':help=>shield(help,true),
   '戦闘：シールドを辞退':help=>shield(help,false),
-  '戦闘：GMのダメージ適用確認':async({gm,pl,strike})=>{
-    const old=await gm("return game.settings.get('dnd5e-combat','damageFlow')");
-    try{
-      await gm(`await game.settings.set('dnd5e-combat','damageFlow','validate');
-        await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
-      await strike();
-      await gm("await P.saw('DND5ECOMBAT.Degats.ValiderTitre')");
-      await pl("if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('GMの確認前にプレイヤーのHPが減りました')");
-      await gm(`if(P.hero.actor.system.attributes.hp.value!==40)throw new Error('確認前にダメージが入りました');
-        const apply=[...document.querySelectorAll('.dnd5e-combat-damage-validate button')]
-          .find(b=>b.innerText.trim()===game.i18n.localize('DND5ECOMBAT.Degats.Appliquer'));
-        if(!apply)throw new Error('GMの適用ボタンがありません');
-        apply.click();await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'ダメージが入りません')`);
-      await pl("await P.until(()=>P.hero.actor.system.attributes.hp.value<40,'プレイヤーにHPが反映されません')");
-    }finally{
-      await gm(`await game.settings.set('dnd5e-combat','damageFlow',${JSON.stringify(old)})`);
-    }
-  },
+  '戦闘：GMのダメージ適用確認':help=>damageApplication(help,true),
+  '戦闘：GMのダメージ適用拒否':help=>damageApplication(help,false),
   '戦闘：カウンタースペル':async({gm,pl})=>{
     await gm(`await P.equip(P.hero,'counterspell');await P.equip(P.enemy,'magic-missile');await P.enemy.update({x:200,y:500},{teleport:true});
       await P.fight(P.enemy,P.hero);P.dice(2);
@@ -263,7 +327,12 @@ const scenarios={
 };
 
 async function main(chrome){
-  const names=Object.keys(scenarios).filter(n=>filter.split(',').some(f=>n.includes(f)));
+  const available=process.env.DAS_TRANSLATION_PREVIEW ? {...scenarios,
+    '戦闘：伝説的アクションを実行':help=>legendary(help,true),
+    '戦闘：伝説的アクションを見送る':help=>legendary(help,false),
+    '設定：卓とブラウザーのアイコンセット':iconSets,
+  } : scenarios;
+  const names=Object.keys(available).filter(n=>filter.split(',').some(f=>n.includes(f)));
   if(!names.length) throw new Error('名前に一致する場面がありません');
   const [gmPage,plPage]=await Promise.all(['Gamemaster','確認プレイヤー'].map(chrome.join));
   const others=await gmPage.run(`game.users.filter(u=>u.active&&!['Gamemaster','確認プレイヤー'].includes(u.name)).map(u=>u.name)`);
@@ -277,13 +346,13 @@ async function main(chrome){
   };
   try{
     if(paused) await pause(false);
-    return await exercise(names,gmPage,plPage);
+    return await exercise(names,gmPage,plPage,available);
   }finally{
     if(paused){ await pause(true); console.log('一時停止に戻しました'); }
   }
 }
 
-async function exercise(names,gmPage,plPage){
+async function exercise(names,gmPage,plPage,available){
   const code=fs.readFileSync(new URL('play-page.js',import.meta.url),'utf8');
   const on=page=>js=>page.run(`(async()=>{const P=dasPlay;${js}})()`);
   const gm=on(gmPage), pl=on(plPage);
@@ -340,7 +409,7 @@ async function exercise(names,gmPage,plPage){
       try{
         await gm('await P.reset();await P.next()');
         await pl('await P.next();P.hero.object.control()');
-        await scenarios[name](help);
+        await available[name](help);
       }catch(e){ error=e.message; }
       await sleep(400);
       const found=[['GM',gm],['プレイヤー',pl]];
