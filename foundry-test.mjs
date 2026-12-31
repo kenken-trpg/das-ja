@@ -21,6 +21,8 @@ const i18n=vm.runInContext(`
   instance;`,context);
 const game={i18n,modules:new Map()};
 let init;
+const styles=[];
+context.document={createElement:()=>({}),head:{append:e=>styles.push(e)}};
 context.game=game;
 context.Hooks={on(event,fn){assert.equal(event,'i18nInit');init=fn;}};
 vm.runInContext(read('compat.mjs'),context);
@@ -31,8 +33,12 @@ game.modules.set('darsh-loot',{active:true});
 i18n.lang='en';
 init();
 assert.equal(i18n.localize(trap),trap);
+assert.equal(styles.length,0);
 i18n.lang='ja';
 init();
+// Temporary contrast fix for the XP window: drop it, and this check, once upstream no longer needs it.
+assert.equal(styles.length,1);
+assert.match(styles[0].textContent,/\.dlo-rw-section h3.*color: #fff/);
 let n=0;
 function test(obj,prefix=''){
   for(const [k,v] of Object.entries(obj)){
