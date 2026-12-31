@@ -35,5 +35,7 @@
   ".DND5ECOMBAT.Reglages.JetAuto.npc": "NPC",
   ".DND5ECOMBAT.Heroique.RelancerDe": "d{faces}: {value} {type}",
   ".DND5ECOMBAT.File.MJ": "GM",
-  ".DND5ECOMBAT.Nouveautes.DeVers": "DAS · Core {from} → {to}"
+  ".DND5ECOMBAT.Nouveautes.DeVers": "DAS · Core {from} → {to}",
+  ".DHB.Verdict.Titre": "Homebrew",
+  ".DHB.Verdict.Bouton": "Homebrew"
 }
