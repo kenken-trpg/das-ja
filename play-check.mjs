@@ -58,11 +58,9 @@ const scenarios={
   '死亡セーヴ':async({gm,pl,hp})=>{
     await hp('hero',0);
     await gm(`await P.hero.actor.update({'system.attributes.death.success':2});
-      const c=await Combat.create({scene:canvas.scene.id,active:true,flags:{'das-ja':{playCheck:true}}});
-      await c.createEmbeddedDocuments('Combatant',[[P.ally,20],[P.hero,5]].map(([t,initiative])=>({tokenId:t.id,actorId:t.actorId,sceneId:canvas.scene.id,initiative})));
-      await c.startCombat();await P.wait(500);await c.nextTurn()`);
+      await P.fight(P.ally,P.hero);await game.combat.nextTurn()`);
     await pl(`P.dice(15);await P.saw('DND5ECOMBAT.Mort.DemandeJoueur');await P.press('DND5E.Normal')`);
-    await gm(`await P.saw('DND5ECOMBAT.Mort.Stabilise');await game.combat.delete()`);
+    await gm(`await P.saw('DND5ECOMBAT.Mort.Stabilise')`);
   },
   'HP0でのダメージ':async({gm,hp})=>{
     await hp('hero',0);
@@ -96,6 +94,61 @@ const scenarios={
     await pl(`P.hero.actor.items.getName('検査の召喚').use({},{configure:false});await P.saw('DND5ECOMBAT.Invocation.ChoisirClic');
       await P.wait(300);const n=canvas.scene.tokens.size;document.querySelector('.dnd5e-combat-form[data-profile]').click();await P.wait(1200);
       await P.click(500,800);await P.until(()=>canvas.scene.tokens.size>n,'召喚したクリーチャーが配置されません')`);
+  },
+
+  /* In a fight: the enemy stands next to the hero. */
+  '戦闘：機会攻撃':async({gm,pl})=>{
+    await gm('await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(15);P.enemy.move({x:100,y:500})');
+    await pl(`P.dice(15);await P.saw('DND5ECOMBAT.ReactionOpportunite');await P.press(P.hero.actor.items.find(i=>i.type==='weapon').name);
+      await P.saw('DND5ECOMBAT.DistanceQuestion',12);await P.press('DND5ECOMBAT.DistanceAucune')`);
+    await gm(`await P.until(()=>P.enemy.actor.system.attributes.hp.value<40,'機会攻撃のダメージが入りません')`);
+  },
+  '戦闘：シールドの呪文':async({gm,pl,strike})=>{
+    await gm(`await P.equip(P.hero,'shield');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.enemy,P.hero);P.dice(13)`);
+    await strike();
+    await pl(`await P.saw('DND5ECOMBAT.ReactionTouche');await P.saw('DND5ECOMBAT.ReactionCoupArrete');
+      await P.press(P.hero.actor.items.find(i=>i.system.identifier==='shield').name)`);
+    await gm(`await P.wait(1500);if(P.hero.actor.system.attributes.hp.value<40)throw new Error('《シールド》を使っても攻撃が命中しました')`);
+  },
+  '戦闘：カウンタースペル':async({gm,pl})=>{
+    await gm(`await P.equip(P.hero,'counterspell');await P.equip(P.enemy,'magic-missile');await P.enemy.update({x:200,y:500},{teleport:true});
+      await P.fight(P.enemy,P.hero);P.dice(2);
+      P.enemy.actor.items.find(i=>i.system.identifier==='magic-missile').use({},{configure:false});
+      await P.saw('DND5ECOMBAT.Projectiles.Choisir');for(let i=0;i<3;i++) await P.click(500,500)`);
+    await pl(`await P.saw('DND5ECOMBAT.ReactionSort');await P.press(P.hero.actor.items.find(i=>i.system.identifier==='counterspell').name)`);
+    await gm('await P.wait(1500)');
+  },
+  '戦闘：スマイトと押し出し':async({gm,pl})=>{
+    await gm(`await P.equip(P.hero,'divine-smite');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.hero,P.enemy);P.dice(5)`);
+    await pl(`P.dice(15);canvas.tokens.setTargets([P.enemy.id]);P.hero.actor.items.find(i=>i.type==='weapon').use({},{configure:false});
+      await P.saw('DND5ECOMBAT.Chatiment.Question');const smite=P.hero.actor.items.find(i=>i.system.identifier==='divine-smite').name;
+      await P.press(smite);await P.saw('DND5ECOMBAT.Chatiment.QuestionNiveau');await P.press('1');
+      await P.saw('DND5ECOMBAT.DistanceQuestion',12);await P.press('DND5ECOMBAT.DistanceAucune')`);
+  },
+  '戦闘：精神集中':async({gm,pl})=>{
+    await gm(`await P.equip(P.hero,'bless');await P.enemy.update({x:400,y:500},{teleport:true});await P.fight(P.hero,P.enemy)`);
+    await pl(`P.dice(2);canvas.tokens.setTargets([P.hero.id]);P.hero.actor.items.find(i=>i.system.identifier==='bless').use({},{configure:false});
+      await P.until(()=>P.hero.actor.concentration.effects.size,'精神集中が始まりません')`);
+    await gm(`await P.wait(500);await P.hero.actor.applyDamage([{value:8,type:'fire'}])`);
+    await pl(`await P.saw('DND5ECOMBAT.DemandeConcentrationJoueur');await P.press('DND5E.Normal');
+      await P.until(()=>!P.hero.actor.concentration.effects.size,'精神集中が終わりません')`);
+  },
+  '戦闘：伝説的抵抗':async({gm,pl})=>{
+    await gm(`P.dice(2);await P.enemy.update({x:400,y:500},{teleport:true});
+      await P.equip(P.hero,P.enemy.actor.items.getName('検査の叫び').toObject());await P.fight(P.hero,P.enemy)`);
+    await pl(`canvas.tokens.setTargets([P.enemy.id]);P.hero.actor.items.getName('検査の叫び').use({},{configure:false})`);
+    await gm(`await P.saw('DND5ECOMBAT.Legendaire.Question');await P.press('DND5ECOMBAT.Legendaire.Oui');await P.wait(800)`);
+  },
+  // The enemy comes from one square away: from further, DAS (Core 0.310.0) asks once per square crossed.
+  '戦闘：待機アクション':async({gm,pl})=>{
+    await gm('await P.enemy.update({x:300,y:500},{teleport:true});await P.fight(P.hero,P.enemy);P.dice(5)');
+    await pl(`P.dice(15);const {basicActionOf}=await import('/modules/dnd5e-combat/scripts/adapter/turn/basics.mjs');
+      const ready=P.hero.actor.items.find(i=>basicActionOf(i)==='ready');if(!ready)throw new Error('「待機」がシートにありません');
+      ready.use({},{configure:false});await P.saw('DND5ECOMBAT.Pret.Intro');await P.press('DND5ECOMBAT.Pret.Valider');await P.saw('DND5ECOMBAT.Pret.Carte')`);
+    await gm('await game.combat.nextTurn();await P.wait(400);P.enemy.move({x:400,y:500})');
+    await pl(`await P.saw('DND5ECOMBAT.PretDeclenche.enters',12);
+      await P.until(()=>P.enemy.object.x===400,'敵のコマが着きません');await P.press(P.hero.actor.items.find(i=>i.type==='weapon').name);
+      await P.saw('DND5ECOMBAT.DistanceQuestion',12);await P.press('DND5ECOMBAT.DistanceAucune')`);
   }
 };
 
@@ -142,6 +195,7 @@ async function main(chrome){
       trap:values=>gm(`await P.trap.update(${JSON.stringify(Object.fromEntries(Object.entries({rearm:'gm',disarmed:false,...values}).map(([k,v])=>['system.'+k,v])))})`),
       hp:(who,n)=>gm(`const a=P.${who}.actor;for(const s of ['dead','stable'])if(a.statuses.has(s))await a.toggleStatusEffect(s,{active:false});
         await a.update({'system.attributes.hp.value':10,'system.attributes.death':{success:0,failure:0}});await a.update({'system.attributes.hp.value':${n}});await P.wait(400)`),
+      strike:()=>gm(`canvas.tokens.setTargets([P.hero.id]);P.enemy.actor.items.find(i=>i.type==='weapon').use({},{configure:false})`),
       // The dnd5e setting and Foundry's permissions of the player's role, both restored at the end.
       summoning:on=>gm(`await game.settings.set('dnd5e','allowSummoning',${on});
         const p=foundry.utils.deepClone(game.settings.get('core','permissions')), role=game.users.getName('確認プレイヤー').role;
@@ -150,15 +204,12 @@ async function main(chrome){
     for(const page of [gm,pl]) await page('await P.selfTest()');
     for(const name of names){
       if(stop) break;
-      // Everyone back in place, in good health.
-      await gm(`for(const c of [...game.combats])await c.delete();await P.trap.update({'system.armed':false});
-        for(const [t,x,y] of [[P.hero,500,500],[P.ally,600,500]]){ await t.update({x,y},{teleport:true});
-          for(const s of ['dead','stable','unconscious','prone'])if(t.actor.statuses.has(s))await t.actor.toggleStatusEffect(s,{active:false});
-          await t.actor.update({'system.attributes.hp.value':40,'system.attributes.death':{success:0,failure:0}}); }
-        await P.wait(300);await P.next()`);
-      await pl('await P.next();P.hero.object.control()');
       let error;
-      try{ await scenarios[name](help); }catch(e){ error=e.message; }
+      try{
+        await gm('await P.reset();await P.next()');
+        await pl('await P.next();P.hero.object.control()');
+        await scenarios[name](help);
+      }catch(e){ error=e.message; }
       await sleep(400);
       const found=[['GM',gm],['プレイヤー',pl]];
       const list=[];
@@ -168,7 +219,7 @@ async function main(chrome){
         bad++;
         await gmPage.shot(path.join(out,name+' GM.png'));
         await plPage.shot(path.join(out,name+' プレイヤー.png'));
-        const logs=await Promise.all([gm,pl].map(p=>p('return P.log.map(l=>l.kind+"："+l.text.replace(/\\s+/g," ").slice(0,400)).join("\\n")')));
+        const logs=await Promise.all([gm,pl].map(p=>p('return P.log.map(l=>l.kind+"："+l.text.replace(/\\s+/g," ").slice(0,400)).concat("-- コンソール",P.trace).join("\\n")')));
         fs.writeFileSync(path.join(out,name+'.txt'),`# GM\n${logs[0]}\n\n# プレイヤー\n${logs[1]}\n`);
       }
       console.log(error?`× ${name}: ${error}`:list.length?`△ ${name}`:`○ ${name}`);

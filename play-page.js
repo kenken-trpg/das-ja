@@ -2,7 +2,7 @@
 globalThis.dasPlay = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const clean = t => t.replace(/<[^>]*>/g, "").replace(/[\s\u2060]+/g, "");
-  const log = [], problems = [];
+  const log = [], problems = [], trace = [];   // trace: what the console said, for the report only
   const seen = new Set();
   let allowed = new Set();
 
@@ -17,6 +17,8 @@ globalThis.dasPlay = (() => {
     else if (kind === "通知" && !/[ぁ-んァ-ヶ一-龠]/.test(text)) problems.push({ kind: "英語", text: text.slice(0, 80), detail: kind });
   };
   const windows = () => [...foundry.applications.instances.values()].filter(a => a.hasFrame && a.rendered && a.element?.isConnected);
+  /** The name of a spell or weapon may take two lines on its tile: it is not a text of this pack. */
+  const itemNames = () => new Set(canvas.scene.tokens.contents.flatMap(t => t.actor?.items.map(i => i.name) ?? []));
   let texts = new WeakSet();
   const last = new Map();
   function sample() {
@@ -30,12 +32,14 @@ globalThis.dasPlay = (() => {
       n.children?.forEach(walk);
     };
     if (canvas.ready) walk(canvas.stage);
-    for (const w of windows()) {
+    const banner = [...document.querySelectorAll(".dnd5e-combat-banner")].filter(e => e.checkVisibility())
+      .map((element, i) => ({ element, id: `banner${i}`, title: "案内", kind: "案内" }));   // "click a creature", over the map
+    for (const w of [...windows(), ...banner]) {
       const html = w.element.innerHTML, was = last.get(w.id);
-      if (was?.html !== html) { last.set(w.id, { html, done: false }); note("画面", w.element.innerText); }
+      if (was?.html !== html) { last.set(w.id, { html, done: false }); note(w.kind ?? "画面", w.element.innerText); }
       else if (!was.done) {   // unchanged since the last sample: its layout can be judged
         was.done = true;
-        problems.push(...dasCheck.scan(w.element, allowed).map(f => ({ ...f, detail: [f.detail, w.title].filter(Boolean).join("、") })));
+        problems.push(...dasCheck.scan(w.element, allowed).filter(f => f.kind !== "折り返し" || !itemNames().has(f.text)).map(f => ({ ...f, detail: [f.detail, w.title].filter(Boolean).join("、") })));
       }
     }
   }
@@ -47,6 +51,13 @@ globalThis.dasPlay = (() => {
       note("チャット", [shown, m.content.replace(/<[^>]*>/g, " "), m.flavor].join("\n"));
     }, 300));
     setInterval(sample, 100);
+    for (const level of ["debug", "log", "info", "warn", "error"]) {
+      const real = console[level];
+      console[level] = (...args) => {
+        trace.push(args.map(a => a?.stack ?? String(a)).join(" ").slice(0, 400));
+        real.apply(console, args);
+      };
+    }
   }
 
   /** Was the text of this key shown here since the scenario started? Its {variables} may hold anything. */
@@ -61,13 +72,13 @@ globalThis.dasPlay = (() => {
     throw new Error(`「${text}」が表示されません`);
   }
 
-  /** Presses the visible button (or card) carrying this text, once it is there. */
+  /** Presses the visible button (or card) carrying this text, or this tooltip when it only shows an image, once it is there. */
   async function press(key, seconds = 8) {
     const text = clean(game.i18n.localize(key));
     for (let i = 0; i < seconds * 10; i++) {
       for (const w of windows().reverse()) {
         const b = [...w.element.querySelectorAll("button, label, [data-action], li")].reverse()
-          .find(b => b.checkVisibility() && !b.disabled && clean(b.innerText ?? "").startsWith(text));
+          .find(b => b.checkVisibility() && !b.disabled && clean(b.innerText || b.dataset.tooltip || "").startsWith(text));
         if (!b) continue;
         await wait(150);
         if (!b.isConnected) break;   // drawn again meanwhile: look for it once more
@@ -101,7 +112,7 @@ globalThis.dasPlay = (() => {
     for (const w of windows()) w.element.remove();
     game.user.targets.forEach(t => t.setTarget(false, { releaseOthers: false }));
     document.querySelectorAll("#notifications .notification").forEach(n => { seen.add(n); n.remove(); });
-    log.length = problems.length = 0;
+    log.length = problems.length = trace.length = 0;
     last.clear();
   }
   const result = () => { sample(); return [...new Map(problems.map(f => [f.kind + f.text, f])).values()]; };
@@ -160,28 +171,74 @@ globalThis.dasPlay = (() => {
   const tokens = () => canvas.scene.tokens;
   const token = name => tokens().find(t => t.name === name);
 
+  /** An item of the system's 2024 compendiums, by identifier. */
+  async function find(id) {
+    for (const p of game.packs.filter(p => p.documentName === "Item" && p.metadata.packageName === "dnd5e" && p.collection.includes("24"))) {
+      const hit = (await p.getIndex({ fields: ["system.identifier"] })).find(e => e.system?.identifier === id);
+      if (hit) return (await p.getDocument(hit._id)).toObject();
+    }
+    throw new Error(`D&D 5eのコンペンディウムに ${id} がありません`);
+  }
+
+  /** Items for one scenario only: `reset` takes them back. A spell comes prepared. */
+  async function equip(token, ...ids) {
+    const items = await Promise.all(ids.map(async id => {
+      const item = typeof id === "string" ? await find(id) : id;
+      if (item.type === "spell") foundry.utils.mergeObject(item, { system: { method: "spell", prepared: 1 } });
+      return foundry.utils.mergeObject(item, { flags: { "das-ja": { lent: true } } });
+    }));
+    return token.actor.createEmbeddedDocuments("Item", items);
+  }
+
+  /** Everyone back in place, in good health, with their own items only. */
+  async function reset() {
+    for (const c of [...game.combats]) await c.delete();
+    await api.trap.update({ "system.armed": false });
+    for (const [t, x, y] of [[api.hero, 500, 500], [api.ally, 600, 500], [api.enemy, 1500, 1200]]) {
+      const a = t.actor, lent = a.items.filter(i => i.getFlag("das-ja", "lent")).map(i => i.id);
+      await t.update({ x, y }, { teleport: true });
+      if (lent.length) await a.deleteEmbeddedDocuments("Item", lent);
+      // One at a time: ending a concentration takes other effects with it.
+      for (const id of a.effects.map(e => e.id)) if (a.effects.has(id)) await a.effects.get(id).delete().catch(() => {});
+      await a.update({ "system.attributes.hp.value": 40, "system.attributes.death": { success: 0, failure: 0 },
+        "system.spells": Object.fromEntries([1, 2, 3].map(n => [`spell${n}`, { value: 4 }])),
+        "flags.dnd5e-combat.-=nonLethal": null });
+    }
+    await wait(300);
+  }
+
+  /** Starts a fight between these tokens, in this order. */
+  async function fight(...order) {
+    const c = await Combat.create({ scene: canvas.scene.id, active: true, flags: { "das-ja": { playCheck: true } } });
+    await c.createEmbeddedDocuments("Combatant", order.map((t, i) => ({ tokenId: t.id, actorId: t.actorId, sceneId: canvas.scene.id, initiative: 20 - i })));
+    await c.startCombat();
+    await wait(600);
+  }
+
   async function build(player) {
     const F = { flags: { "das-ja": { playCheck: true } } };
-    const find = async id => {
-      for (const p of game.packs.filter(p => p.documentName === "Item" && p.metadata.packageName === "dnd5e")) {
-        const hit = (await p.getIndex({ fields: ["system.identifier"] })).find(e => e.system?.identifier === id);
-        if (hit && p.collection.includes("24")) return (await p.getDocument(hit._id)).toObject();
-      }
-      throw new Error(`D&D 5eのコンペンディウムに ${id} がありません`);
-    };
     const beast = (await Promise.all(game.packs.filter(p => p.documentName === "Actor" && p.metadata.packageName === "dnd5e")
       .map(async p => (await p.getIndex()).contents.filter(e => e.type === "npc").slice(0, 2)))).find(l => l.length === 2);
     const items = await Promise.all(["warhammer", "healers-kit", "thieves-tools"].map(find));
     items[0].system.equipped = true;
+    const club = await find("club");
+    club.system.equipped = true;
     const summon = { name: "検査の召喚", type: "feat", system: { activities: { dasSummonActivit: { _id: "dasSummonActivit", type: "summon",
       activation: { type: "action" }, profiles: beast.map((b, i) => ({ _id: `dasSummonProfil${i}`, uuid: b.uuid, count: "1" })) } } } };
     const abilities = { str: { value: 10 }, dex: { value: 10 }, wis: { value: 10 } };
     const made = await Actor.createDocuments([
       { name: "検査の戦士", type: "character", ownership: { default: 0, [player]: 3 }, items: [...items, summon],
-        system: { abilities, attributes: { hp: { value: 40, max: 40 } }, currency: { gp: 50 } } },
+        system: { abilities, attributes: { hp: { value: 40, max: 40 }, ac: { calc: "natural", flat: 12 } }, currency: { gp: 50 },
+          spells: Object.fromEntries([1, 2, 3].map(n => [`spell${n}`, { value: 4, override: 4 }])),
+          traits: { weaponProf: { mastery: { value: ["warhammer"] } } } } },
       { name: "検査の仲間", type: "character", system: { abilities, attributes: { hp: { value: 40, max: 40 }, ac: { calc: "flat", flat: 1 } }, currency: { gp: 20 } } },
       { name: "検査の村人", type: "npc", system: { abilities, attributes: { hp: { value: 10, max: 10 } }, currency: { gp: 7 } },
         items: [{ name: "検査の短剣", type: "weapon" }] },
+      { name: "検査の敵", type: "npc", items: [club, { name: "検査の叫び", type: "feat", system: { activities: { dasShoutActivity: { _id: "dasShoutActivity",
+        type: "save", activation: { type: "action" }, save: { ability: ["con"], dc: { calculation: "", formula: "25" } },
+        range: { value: 30, units: "ft" }, target: { affects: { type: "creature", count: "1" } } } } } }],
+        system: { abilities, attributes: { hp: { value: 40, max: 40 }, ac: { calc: "flat", flat: 5 } }, resources: { legres: { max: 3, value: 3 } },
+          spells: Object.fromEntries([1, 2, 3].map(n => [`spell${n}`, { value: 4, override: 4 }])) } },
       { name: "検査の罠", type: "npc", items: [{ name: "検査の炎", type: "feat", system: { activities: { dasTrapActivity0: { _id: "dasTrapActivity0",
         type: "save", activation: { type: "action" }, save: { ability: ["dex"], dc: { calculation: "", formula: "13" } },
         damage: { onSave: "half", parts: [{ number: 1, denomination: 6, types: ["fire"] }] }, range: { units: "self" },
@@ -189,13 +246,13 @@ globalThis.dasPlay = (() => {
       { name: "検査の箱", type: "npc", system: { currency: { gp: 12 } }, items: [{ name: "検査の宝石", type: "loot" }] }
     ].map(a => ({ ...a, ...F })));
     // Foundry does not promise to give them back in the same order.
-    const [hero, ally, victim, trap, chest] = ["検査の戦士", "検査の仲間", "検査の村人", "検査の罠", "検査の箱"].map(n => made.find(a => a.name === n));
+    const [hero, ally, victim, enemy, trap, chest] = ["検査の戦士", "検査の仲間", "検査の村人", "検査の敵", "検査の罠", "検査の箱"].map(n => made.find(a => a.name === n));
     const place = (a, x, y, disposition) => a.getTokenDocument({ x, y, disposition, actorLink: a.type === "character",
       sight: { enabled: a.type === "character" } }).then(t => t.toObject());
     const scene = await Scene.create({ name: "das-ja 操作検査", ...F, width: 2000, height: 1500, padding: 0, navigation: true,
       ownership: { default: 2 }, grid: { size: 100, distance: 5, units: "ft" }, tokenVision: true, fog: { mode: 0 },
       environment: { globalLight: { enabled: true } },
-      tokens: [await place(hero, x, y, 1), await place(ally, x + 100, y, 1), await place(victim, x, y + 100, 0)],
+      tokens: [await place(hero, x, y, 1), await place(ally, x + 100, y, 1), await place(victim, x, y + 100, 0), await place(enemy, 1500, 1200, -1)],
       regions: [{ name: "検査の宝箱", visibility: 0, shapes: [{ type: "rectangle", x, y: y - 100, width: 100, height: 100 }],
         behaviors: [{ name: "検査の宝箱", type: "darsh-loot.container", system: { label: "検査の宝箱", actor: chest.uuid, rolled: true, locked: true, dc: 30 } }] }] });
     return { scene: scene.id, trap: trap.uuid };
@@ -208,10 +265,11 @@ globalThis.dasPlay = (() => {
     texts = new WeakSet();
   }
 
-  return { start, selfTest, saw, press, click, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view,
+  const api = { start, selfTest, trace, saw, press, click, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
     wait, log, windows, x, y,
-    get hero() { return token("検査の戦士"); }, get ally() { return token("検査の仲間"); }, get victim() { return token("検査の村人"); },
+    get hero() { return token("検査の戦士"); }, get ally() { return token("検査の仲間"); }, get victim() { return token("検査の村人"); }, get enemy() { return token("検査の敵"); },
     get chest() { return canvas.scene.regions.getName("検査の宝箱").behaviors.contents[0]; },
     get trap() { return canvas.scene.regions.contents.flatMap(r => r.behaviors.contents).find(b => b.type === "darsh-loot.trap"); },
     get loot() { return game.modules.get("darsh-loot").api; } };
+  return api;
 })();
