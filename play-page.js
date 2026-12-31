@@ -21,6 +21,7 @@ globalThis.dasPlay = (() => {
   const itemNames = () => new Set(canvas.scene.tokens.contents.flatMap(t => t.actor?.items.map(i => i.name) ?? []));
   let texts = new WeakSet();
   const last = new Map();
+  const MENUS = ".dnd5e-combat-menu, #context-menu, .context-menu, .ddu-bar__restmenu";
   function sample() {
     for (const n of document.querySelectorAll("#notifications .notification")) {
       if (seen.has(n)) continue;
@@ -34,11 +35,14 @@ globalThis.dasPlay = (() => {
     if (canvas.ready) walk(canvas.stage);
     const banner = [...document.querySelectorAll(".dnd5e-combat-banner")].filter(e => e.checkVisibility())
       .map((element, i) => ({ element, id: `banner${i}`, title: "案内", kind: "案内" }));   // "click a creature", over the map
-    for (const w of [...windows(), ...banner]) {
+    const menus = [...document.querySelectorAll(MENUS)].filter(e => e.checkVisibility())
+      .map((element, i) => ({ element, id: `menu${i}`, title: "メニュー", kind: "メニュー" }));
+    for (const w of [...windows(), ...banner, ...menus]) {
       const html = w.element.innerHTML, was = last.get(w.id);
       if (was?.html !== html) { last.set(w.id, { html, done: false }); note(w.kind ?? "画面", w.element.innerText); }
       else if (!was.done) {   // unchanged since the last sample: its layout can be judged
         was.done = true;
+        if (w.element.matches(".sheet.actor")) continue;   // the sheet itself is dnd5e's
         problems.push(...dasCheck.scan(w.element, allowed).filter(f => f.kind !== "折り返し" || !itemNames().has(f.text)).map(f => ({ ...f, detail: [f.detail, w.title].filter(Boolean).join("、") })));
       }
     }
@@ -61,10 +65,13 @@ globalThis.dasPlay = (() => {
   }
 
   /** Was the text of this key shown here since the scenario started? Its {variables} may hold anything. */
-  async function saw(key, seconds = 8) {
+  function textOf(key) {
     const text = game.i18n.localize(key);
     if (text === key) throw new Error(`キー ${key} がありません`);
-    const pattern = new RegExp(clean(text).split(/\{\w+\}/).map(RegExp.escape ?? (s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join(".*?"));
+    return new RegExp(clean(text).split(/\{\w+\}/).map(RegExp.escape ?? (s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join(".*?"));
+  }
+  async function saw(key, seconds = 8) {
+    const text = game.i18n.localize(key), pattern = textOf(key);
     for (let i = 0; i < seconds * 10; i++) {
       if (log.some(l => pattern.test(clean(l.text)))) return;
       await wait(100);
@@ -76,7 +83,7 @@ globalThis.dasPlay = (() => {
   async function press(key, seconds = 8) {
     const text = clean(game.i18n.localize(key));
     for (let i = 0; i < seconds * 10; i++) {
-      for (const w of windows().reverse()) {
+      for (const w of [...[...document.querySelectorAll(MENUS)].map(element => ({ element })), ...windows().reverse()]) {
         const b = [...w.element.querySelectorAll("button, label, [data-action], li")].reverse()
           .find(b => b.checkVisibility() && !b.disabled && clean(b.innerText || b.dataset.tooltip || "").startsWith(text));
         if (!b) continue;
@@ -90,13 +97,30 @@ globalThis.dasPlay = (() => {
     throw new Error(`ボタン「${text}」がありません`);
   }
 
-  /** A left click on the map. */
-  async function click(x, y) {
+  /** A click on the map, left (0) or right (2). */
+  async function click(x, y, main = 0) {
     const board = document.querySelector("#board"), p = canvas.stage.worldTransform.apply({ x: x + 50, y: y + 50 });
-    for (const [type, button, buttons] of [["pointermove", -1, 0], ["pointermove", -1, 0], ["pointerdown", 0, 1], ["pointerup", 0, 0]]) {
+    for (const [type, button, buttons] of [["pointermove", -1, 0], ["pointermove", -1, 0], ["pointerdown", main, main ? 2 : 1], ["pointerup", main, 0]]) {
       board.dispatchEvent(new PointerEvent(type, { clientX: p.x, clientY: p.y, button, buttons, bubbles: true, pointerType: "mouse", pointerId: 1 }));
       await wait(120);
     }
+  }
+
+  /** The right-click menu of a place on the map, or of an element of the interface: each of these texts must be in it. */
+  async function menu(where, ...keys) {
+    document.querySelectorAll(MENUS).forEach(e => e.remove());
+    const from = log.length;
+    if (Array.isArray(where)) await click(...where, 2);
+    else {
+      where = typeof where === "string" ? document.querySelector(where) : where;
+      if (!where) throw new Error("右クリックする場所がありません");
+      const r = where.getBoundingClientRect();
+      where.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+    }
+    await until(() => log.slice(from).some(l => l.kind === "メニュー"), "右クリックメニューが開きません");
+    await wait(300);   // its layout is judged on the next sample
+    const shown = log.slice(from).filter(l => l.kind === "メニュー").at(-1).text;
+    for (const key of keys) if (!textOf(key).test(clean(shown))) throw new Error(`メニューに「${game.i18n.localize(key)}」がありません：${shown.replace(/\s+/g, " ")}`);
   }
 
   async function until(test, what, seconds = 8) {
@@ -108,6 +132,7 @@ globalThis.dasPlay = (() => {
   const dice = n => { CONFIG.Dice.randomUniform = () => 1 - ((n - 0.5) / 20); };
 
   async function next() {
+    document.querySelectorAll(MENUS).forEach(e => e.remove());
     await dasCheck.closeAll();
     for (const w of windows()) w.element.remove();
     game.user.targets.forEach(t => t.setTarget(false, { releaseOthers: false }));
@@ -135,10 +160,14 @@ globalThis.dasPlay = (() => {
   const plain = v => JSON.stringify(v?.toObject?.() ?? v) ?? null;
   const mine = () => [...game.settings.settings.values()].filter(s => s.key !== "core.time" || s.namespace !== "core")
     .filter(s => game.user.isGM ? ["world", "user"].includes(s.scope) : s.scope === "user");
-  const settings = () => Object.fromEntries(mine().map(s => [s.id ?? `${s.namespace}.${s.key}`, plain(game.settings.get(s.namespace, s.key))]));
+  // The user's flags come along: dnd5e keeps the size of a sheet there.
+  const FLAGS = "user.flags";
+  const settings = () => ({ [FLAGS]: JSON.stringify(game.user.toObject().flags),
+    ...Object.fromEntries(mine().map(s => [s.id ?? `${s.namespace}.${s.key}`, plain(game.settings.get(s.namespace, s.key))])) });
   async function restoreSettings(old) {
     const now = settings();
     for (const [id, value] of Object.entries(old)) {
+      if (id === FLAGS) { if (now[id] !== value) await game.user.update({ flags: JSON.parse(value) }, { recursive: false, diff: false }); continue; }
       if (now[id] === undefined || now[id] === value) continue;
       const [, ns, key] = id.match(/^([^.]+)\.(.*)$/);
       await game.settings.set(ns, key, value === null ? undefined : JSON.parse(value));
@@ -194,6 +223,7 @@ globalThis.dasPlay = (() => {
   async function reset() {
     for (const c of [...game.combats]) await c.delete();
     await api.trap.update({ "system.armed": false });
+    await api.chest.update({ "system.locked": true, "system.hidden.enabled": false, "system.hidden.found": false });
     for (const [t, x, y] of [[api.hero, 500, 500], [api.ally, 600, 500], [api.enemy, 1500, 1200]]) {
       const a = t.actor, lent = a.items.filter(i => i.getFlag("das-ja", "lent")).map(i => i.id);
       await t.update({ x, y }, { teleport: true });
@@ -202,7 +232,7 @@ globalThis.dasPlay = (() => {
       for (const id of a.effects.map(e => e.id)) if (a.effects.has(id)) await a.effects.get(id).delete().catch(() => {});
       await a.update({ "system.attributes.hp.value": 40, "system.attributes.death": { success: 0, failure: 0 },
         "system.spells": Object.fromEntries([1, 2, 3].map(n => [`spell${n}`, { value: 4 }])),
-        "flags.dnd5e-combat.-=nonLethal": null });
+        "flags.dnd5e-combat.-=nonLethal": null, "flags.dnd5e-combat.-=masteryRest": null });
     }
     await wait(300);
   }
@@ -265,7 +295,7 @@ globalThis.dasPlay = (() => {
     texts = new WeakSet();
   }
 
-  const api = { start, selfTest, trace, saw, press, click, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
+  const api = { start, selfTest, trace, saw, press, click, menu, find, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
     wait, log, windows, x, y,
     get hero() { return token("検査の戦士"); }, get ally() { return token("検査の仲間"); }, get victim() { return token("検査の村人"); }, get enemy() { return token("検査の敵"); },
     get chest() { return canvas.scene.regions.getName("検査の宝箱").behaviors.contents[0]; },

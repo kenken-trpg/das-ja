@@ -149,6 +149,52 @@ const scenarios={
     await pl(`await P.saw('DND5ECOMBAT.PretDeclenche.enters',12);
       await P.until(()=>P.enemy.object.x===400,'敵のコマが着きません');await P.press(P.hero.actor.items.find(i=>i.type==='weapon').name);
       await P.saw('DND5ECOMBAT.DistanceQuestion',12);await P.press('DND5ECOMBAT.DistanceAucune')`);
+  },
+
+  /* The rest button of the hotbar, then dnd5e's own window. */
+  '休憩：小休憩とスロットの回復':async({gm,pl})=>{
+    await gm(`const wizard=await P.find('wizard');wizard.system.levels=3;await P.equip(P.hero,wizard,'arcane-recovery');
+      await P.hero.actor.update({'system.spells.spell1.value':1})`);
+    await pl(`await P.wait(1000);document.querySelector('.ddu-end--rest').click();await P.press('DDU.Bar.ShortRest');await P.wait(500);
+      await P.press('DND5E.REST.Label');
+      const level=game.i18n.format('DND5ECOMBAT.Restauration.Niveau',{level:1});
+      await P.saw('DND5ECOMBAT.Restauration.Question');await P.press(level);await P.wait(500);await P.press('DND5ECOMBAT.Restauration.Fini');
+      await P.until(()=>P.hero.actor.system.spells.spell1.value===2,'呪文スロットが回復しません')`);
+  },
+  '休憩：大休憩とマスタリー':async({gm,pl})=>{
+    await gm(`const fighter=await P.find('fighter');fighter.system.levels=1;await P.equip(P.hero,fighter,'weapon-mastery');await P.hero.actor.update({'system.attributes.hp.value':10})`);
+    await pl(`await P.wait(1000);document.querySelector('.ddu-end--rest').click();await P.press('DDU.Bar.LongRest');await P.wait(500);await P.press('DND5E.REST.Label');
+      await P.saw('DND5ECOMBAT.Bottes.Repos');await P.until(()=>P.hero.actor.system.attributes.hp.value===40,'HPが回復しません')`);
+  },
+
+  /* On the map, from the hero: 400 is the enemy, 600 the ally, then the villager, the chest, the ground. */
+  '右クリック：地図（プレイヤー）':async({gm,pl})=>{
+    await gm(`await P.enemy.update({x:400,y:500},{teleport:true})`);
+    await pl(`await P.menu([400,500],'DND5ECOMBAT.Menu.Attaquer','DND5ECOMBAT.Menu.Observer');await P.menu([600,500],'DLO.Trade.Menu');
+      await P.menu([500,600]);await P.menu([500,400]);await P.menu([700,300],'DND5ECOMBAT.Menu.SeDeplacer','DND5ECOMBAT.Menu.Sauter')`);
+  },
+  '右クリック：地図（GM）':async({gm})=>{
+    await gm(`await P.enemy.update({x:400,y:500},{teleport:true});await P.wait(300);canvas.tokens.releaseAll();
+      await P.menu([400,500],'DND5ECOMBAT.JetGroupe.Menu','DND5ECOMBAT.Applicateur.Menu','DND5ECOMBAT.Debogueur.Menu');
+      await P.menu([500,500],'DND5ECOMBAT.Heroique.MenuDonner');
+      await P.menu([500,400],'DLO.ContainerMenu.Hide','DLO.ContainerMenu.Unlock','DLO.ContainerMenu.Configure','DLO.PlaceMenu.TrapChest');
+      await P.menu([900,500],'DLO.TrapMenu.Fire','DLO.TrapMenu.Configure','DLO.TrapToToken.Menu','DLO.TrapDelete.Menu');
+      P.enemy.object.control();await P.menu([500,500],'DND5ECOMBAT.Menu.Attaquer','DLO.Steal.MenuNpc');await P.menu([700,300],'DND5ECOMBAT.Menu.SeDeplacer')`);
+  },
+  '右クリック：画面の部品':async({gm,pl})=>{
+    await gm('await P.fight(P.hero,P.enemy)');
+    for(const page of [gm,pl]) await page(`P.hero.object.control();await P.wait(800);
+      await P.menu('.ddu-cell[data-ref]','DDU.Bar.Menu.WithoutDas','DDU.Bar.Menu.Sheet');await P.menu('.ddu-party__member','DDU.Party.Menu.RaiseHand');
+      await P.menu('.ddu-frieze__slot','DDU.Frieze.Menu.Ping')`);
+  },
+  '右クリック：一覧とシート':async({gm,pl})=>{
+    await gm(`await game.settings.set('dnd5e-combat','connectionTest',true);ui.sidebar.changeTab('actors','primary');await P.wait(500);
+      await P.menu(ui.actors.element.querySelector('[data-entry-id="'+P.enemy.actorId+'"]'),'DLO.TrapActor.Mark');
+      await P.menu(ui.actors.element.querySelector('.folder .folder-header, .folder header'),'DLO.Shop.NewMerchantMenu');
+      await P.menu('#players [data-user-id="'+game.users.getName('確認プレイヤー').id+'"]','DND5ECOMBAT.Connexion.Menu')`);
+    for(const page of [gm,pl]) await page(`const s=P.hero.actor.sheet;await s.render(true);await P.wait(1200);s.changeTab('inventory','primary');await P.wait(400);
+      await P.menu(s.element.querySelector('[data-item-id="'+P.hero.actor.items.find(i=>i.type==='weapon').id+'"]'),'DND5ECOMBAT.SansDAS.Menu')`);
+    await gm(`await P.saw('DND5ECOMBAT.Correction.Menu');await P.saw('DND5ECOMBAT.SansDAS.Liste.MenuAjouter');ui.sidebar.changeTab('chat','primary')`);
   }
 };
 

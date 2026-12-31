@@ -15,6 +15,8 @@ export async function launch(){
   const child=spawn(chrome,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run',
     '--window-size=1500,900','--mute-audio','--disable-renderer-backgrounding','--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows','about:blank'],{stdio:'ignore'});
+  // A Mac left alone would go to sleep midway, and the run with it.
+  if(process.platform==='darwin') spawn('caffeinate',['-i','-w',String(child.pid)],{stdio:'ignore'}).on('error',()=>{});
   const gone=new Promise(r=>{child.once('exit',r);child.once('error',r);});
   const close=async()=>{
     child.kill();
