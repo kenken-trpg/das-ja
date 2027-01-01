@@ -40,7 +40,8 @@ globalThis.dasPlay = (() => {
     for (const w of [...windows(), ...banner, ...menus]) {
       const html = w.element.innerHTML, was = last.get(w.id);
       if (was?.html !== html) { last.set(w.id, { html, done: false }); note(w.kind ?? "画面", w.element.innerText); }
-      else if (!was.done) {   // unchanged since the last sample: its layout can be judged
+      // Unchanged since the last sample: its layout can be judged, unless a font (dice, icons) is still to come.
+      else if (!was.done && document.fonts.status === "loaded") {
         was.done = true;
         if (w.element.matches(".sheet.actor")) continue;   // the sheet itself is dnd5e's
         problems.push(...dasCheck.scan(w.element, allowed).filter(f => f.kind !== "折り返し" || !itemNames().has(f.text)).map(f => ({ ...f, detail: [f.detail, w.title].filter(Boolean).join("、") })));
@@ -79,6 +80,13 @@ globalThis.dasPlay = (() => {
     throw new Error(`「${text}」が表示されません`);
   }
 
+  /** A short stop before a click; for the video of the manual a longer one, with a frame around the button. */
+  async function point(b) {
+    if (pace) { b.style.outline = "4px solid #ffb000"; b.style.outlineOffset = "2px"; }
+    await wait(pace || 150);
+    b.style.outline = b.style.outlineOffset = "";
+  }
+
   /** Presses the visible button (or card) carrying this text, or this tooltip when it only shows an image, once it is there. */
   async function press(key, seconds = 8) {
     const text = clean(game.i18n.localize(key));
@@ -87,9 +95,7 @@ globalThis.dasPlay = (() => {
         const b = [...w.element.querySelectorAll("button, label, [data-action], li")].reverse()
           .find(b => b.checkVisibility() && !b.disabled && clean(b.innerText || b.dataset.tooltip || "").startsWith(text));
         if (!b) continue;
-        if (pace) { b.style.outline = "4px solid #ffb000"; b.style.outlineOffset = "2px"; }   // for the video of the manual
-        await wait(pace || 150);
-        b.style.outline = b.style.outlineOffset = "";
+        await point(b);
         if (!b.isConnected) break;   // drawn again meanwhile: look for it once more
         b.click();
         return;
@@ -297,7 +303,7 @@ globalThis.dasPlay = (() => {
     texts = new WeakSet();
   }
 
-  const api = { start, pace: ms => { pace = ms; }, selfTest, trace, saw, press, click, menu, find, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
+  const api = { start, pace: ms => { pace = ms; }, selfTest, trace, saw, point, press, click, menu, find, until, dice, next, result, settings, restoreSettings, track, created, state, remove, build, view, equip, reset, fight,
     wait, log, windows, x, y,
     get hero() { return token("検査の戦士"); }, get ally() { return token("検査の仲間"); }, get victim() { return token("検査の村人"); }, get enemy() { return token("検査の敵"); },
     get chest() { return canvas.scene.regions.getName("検査の宝箱").behaviors.contents[0]; },

@@ -20,6 +20,12 @@ class UpstreamTests(unittest.TestCase):
         self.assertIn('開発版',table)
         self.assertIn('abc...def',table)
 
+    def test_foreign_version(self):
+        # The version comes from another repository: nothing of it may reach the issue but a version.
+        self.assertEqual(notice.safe('0.310.0-beta.1'),'0.310.0-beta.1')
+        for bad in ('@someone','1 | x','[a](https://a.example)','1\n2','x'*41,''):
+            self.assertEqual(notice.safe(bad),'不明',bad)
+
     @patch('upstream_notice.api')
     def test_issue_lifecycle(self,api):
         api.return_value='[[]]'

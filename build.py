@@ -23,7 +23,8 @@ def mask(s):
     return pattern.sub(sub,s),tokens
 cache=Path('cache.jsonl')
 memory=dict(json.loads(line) for line in cache.read_text().splitlines()) if cache.exists() else {}
-if '--translate' in sys.argv:
+def draft():
+    """Machine-translate the strings that have no draft yet, into cache.jsonl."""
     from concurrent.futures import ThreadPoolExecutor
     def translate(batch):
         result=subprocess.run(['.build/das-translate'],input=json.dumps(batch,ensure_ascii=False)+'\n',capture_output=True,text=True)
@@ -39,10 +40,12 @@ if '--translate' in sys.argv:
                 print(json.dumps([s,t],ensure_ascii=False),file=out)
                 memory[s]=t
             out.flush()
+if __name__=='__main__' and '--translate' in sys.argv: draft()
 terms=read('terms.json')
 def tokens(s): return collections.Counter(pattern.findall(s))
 # Markup outside the known tags, or a script: DAS puts some of these strings into the page as HTML.
 unsafe=re.compile(r'<[a-zA-Z/!?]|javascript:|\bon\w+\s*=',re.I)
+def references(s): return collections.Counter(re.findall(r'@[\w.]+',s))
 def placeholders(s): return collections.Counter(re.findall('[❶-❼]',s))
 def render(s):
     key,parts=mask(s)
@@ -57,7 +60,7 @@ def merge(dest,src):
     for k,v in src.items():
         if isinstance(v,dict): merge(dest.setdefault(k,{}),v)
         else:
-            assert k not in dest,k
+            if k in dest: raise SystemExit(f'{k}: 複数のモジュールに同じキーがあります')
             dest[k]=v
 
 overrides=read('overrides.json')
@@ -89,38 +92,49 @@ def localize(data):
             return overrides[key]
         return normalize(d,render(d))
     result=visit(data,[])
-    assert not remaining, remaining
+    if remaining: raise SystemExit(f'overrides.json に原文にないキーがあります: {sorted(remaining)}')
     return result
 
-if __name__=='__main__':
-    assert len(sources)==6
+def fault(s,t):
+    """What makes this translation unusable, if anything. The page may show it as HTML: no markup of its own."""
+    if s and not t.strip(): return '訳が空です'
+    if tokens(s)!=tokens(t): return '変数、タグ、URLが原文と違います'
+    if placeholders(s)!=placeholders(t): return '❶などの記号が原文と違います'
+    if references(s)!=references(t): return '@で始まる参照が原文と違います'
+    if len(unsafe.findall(pattern.sub('',s)))!=len(unsafe.findall(pattern.sub('',t))): return '原文にないHTMLかスクリプトがあります'
+
+def check(s,t,path=''):
+    """Compare two language files; return the strings left in English."""
+    if type(s)!=type(t): raise SystemExit(f'{path}: 原文と形が違います')
+    if isinstance(s,dict):
+        if s.keys()!=t.keys(): raise SystemExit(f'{path}: キーが原文と違います {sorted(s.keys()^t.keys())}')
+        return {p:v for k in s for p,v in check(s[k],t[k],path+'.'+k).items()}
+    if isinstance(s,str):
+        if problem:=fault(s,t): raise SystemExit(f'{path}: {problem}')
+        return {path:s} if s==t and re.search('[a-zA-Z]',mask(s)[0]) else {}
+    if s!=t: raise SystemExit(f'{path}: 原文と値が違います')
+    return {}
+
+def main():
+    if len(sources)!=6: raise SystemExit('upstream/ に6モジュールがありません。python3 upstream.py を実行してください')
     data={}
     lock={}
     for name,d in sources.items():
         root=Path('upstream')/name
         lock[name]=dict(version=read(root/'module/module.json')['version'],commit=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip())
         merge(data,d)
+    expected=localize(data)
     if '--sync' in sys.argv:
         save('sources.json',lock)
-        save('lang/ja.json',localize(data))
-    assert read('sources.json')==lock
-    untranslated={}
-    def check(s,t,path):
-        assert type(s)==type(t),path
-        if isinstance(s,dict):
-            assert s.keys()==t.keys(),path
-            for k in s: check(s[k],t[k],path+'.'+k)
-        elif isinstance(s,str):
-            assert (not s or t.strip()) and tokens(s)==tokens(t) and placeholders(s)==placeholders(t),path
-            assert collections.Counter(re.findall(r'@[\w.]+',s))==collections.Counter(re.findall(r'@[\w.]+',t)),path
-            assert len(unsafe.findall(pattern.sub('',s)))==len(unsafe.findall(pattern.sub('',t))),'unexpected HTML in '+path
-            if s==t and re.search('[a-zA-Z]',mask(s)[0]): untranslated[path]=s
-        else: assert s==t
+        save('lang/ja.json',expected)
+    if read('sources.json')!=lock: raise SystemExit('upstream/ が sources.json のコミットと違います')
     output=read('lang/ja.json')
-    check(data,output,'')
-    assert output==localize(data), 'Rebuild with --sync'
+    untranslated=check(data,output)
+    if output!=expected: raise SystemExit('lang/ja.json が古くなっています。--sync で再生成してください')
     save('review.json',untranslated)
     print(sum(counts.values()),'strings,',len(untranslated),'unchanged Latin strings')
-    assert untranslated==read('allowed.json'), 'Review changed strings in review.json'
+    if untranslated!=read('allowed.json'): raise SystemExit('原文のままの項目が変わりました。review.json を確認してください')
     if '--sync' in sys.argv:
         subprocess.run([sys.executable,'glossary.py'],check=True)
+
+if __name__=='__main__': main()

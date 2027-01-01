@@ -1,6 +1,7 @@
 """Summarize translation changes and maintain a single bot-owned GitHub issue."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 
@@ -16,12 +17,16 @@ def summary(rows,repo):
         name=row['module']
         url=f"https://github.com/Darshyne/{name}/compare/{row['base']['commit']}...{row['commit']}"
         values=' | '.join(str(counts[k]) for k in ('added','changed','moved','removed'))
-        lines.append(f"| {row['target']} | [{name}]({url}) | {row['base']['version']} → {row['version']} | {values} |")
+        lines.append(f"| {row['target']} | [{name}]({url}) | {safe(row['base']['version'])} → {safe(row['version'])} | {values} |")
     if len(lines)==2: return ''
     for row in rows:
         for label,keys in row.get('classification',{}).items():
             if keys: lines.append(f"\n- {row['module']} {label} {len(keys)}件")
     return '\n'.join(lines)+f'\n\n公開版と開発版をそれぞれ sources.json と比較しています。公開版にない旧キーは開発版側で分類します。「公開版で維持」には開発版で移動・削除された旧キーも含みます。詳細は[上流検査の実行履歴](https://github.com/{repo}/actions/workflows/upstream-check.yml)の成果物を確認してください。'
+
+def safe(version):
+    """It comes from another repository and goes into an issue: no mentions, links or table cells."""
+    return version if re.fullmatch(r'[\w.+-]{1,40}',str(version)) else '不明'
 
 def api(*args):
     return subprocess.check_output(['gh','api',*args],text=True)

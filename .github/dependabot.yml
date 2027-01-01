@@ -3,14 +3,20 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    # Only two actions are used: once a month is enough. Security fixes do not wait for the schedule.
     schedule:
       interval: monthly
+      time: "09:00"
       timezone: Asia/Tokyo
-    # One pull request a month for all of them.
-    groups:
-      actions:
-        patterns: ["*"]
-    # Leave a new version a week, in case it is withdrawn.
+    # Leave a new version a week, in case it is withdrawn. Security fixes are not held back.
     cooldown:
       default-days: 7
+    # One pull request a month for all of them, and one of its own for security fixes.
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
     open-pull-requests-limit: 2

@@ -66,7 +66,7 @@ python3 update.py --releases
 python3 upstream_notice.py
 ```
 
-通知の書き込みはワークフロー内で NOTIFY=true を指定したときに有効になります。python3 -m unittest test_upstream では GitHub に書き込まずに検査できます。
+通知の書き込みはワークフロー内で NOTIFY=true を指定したときに有効になります。python3 -m unittest では GitHub に書き込まずに検査できます。
 
 ## 画面表示の検査
 
@@ -90,7 +90,9 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 - 休憩の画面とキャラクターシートはdnd5eのものです。シートは、右クリックメニューだけを調べます。
 - ほかの人がログイン中、戦闘中のときは実行しません。一時停止中は通常中止します。専用ワールドで一時的に解除する場合は `node play-check.mjs --resume` を使います。終了時に元の一時停止状態を両画面で確認します。強制終了した場合は一時停止状態も確認してください。検査中はワールドを操作しないでください。
 - Ctrl+Cで中断すると、いまの場面を終えてから元に戻します。強制終了したときは play-restore.json が残り、次に実行したときに先に元へ戻します。
-- 出るはずの文言は、訳文ではなく言語ファイルのキーで指定しています。訳を直しても検査を書き換える必要はありません。場面は play-check.mjs にあります。
+- 出るはずの文言は、訳文ではなく言語ファイルのキーで指定しています。訳を直しても検査を書き換える必要はありません。場面は play-scenes.mjs にあります。実行、記録、後始末は play-check.mjs が受け持ちます。
+- 結果の行末に、場面ごとの所要時間が出ます。全場面で2分前後かかり、そのうち約30秒はFoundryの読み込みと後始末です。同じワールドの設定と戦闘を使うため、場面は並行して実行できません。
+- 文字の配置は、画面の変化が止まり、フォントの読み込みが終わってから判定します。
 
 ### シールドと取引の回帰検査
 
@@ -104,9 +106,9 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 
 ## 使い方の画像と動画
 
-`node manual.mjs` は、MANUAL.md の画像（docs/images/）と、使い方の動画 das-ja-manual.mp4 を作り直します。起動の条件は画面表示の検査と同じです。動画には ffmpeg も必要です。`node manual.mjs pictures` は設定などの画面の画像だけ、`node manual.mjs video` は動画と操作場面の画像だけを作ります。
+`node manual.mjs` は、MANUAL.md の画像（docs/images/）と、使い方の動画 das-ja-manual.mp4 を作り直します。起動の条件は画面表示の検査と同じです。動画には ffmpeg も必要です。`node manual.mjs pictures` は設定などの画面の画像だけ、`node manual.mjs video` は動画と操作場面の画像だけを作ります。ワールドが一時停止中なら、動画の撮影には `--resume` を付けます。
 
-- 動画の場面は play-check.mjs のものを、押すボタンに枠を付けてゆっくり動かして撮ります。場面の選択と字幕は manual.mjs にあります。
+- 動画の場面は play-scenes.mjs のものを、押すボタンに枠を付けてゆっくり動かして撮ります。場面の選択、字幕、GMとプレイヤーのどちらの画面を使うかは manual.mjs にあります。場面は名前全体で指定します。
 - モジュール管理の画像には、das-ja とDASだけを写します。
 - 動画はリポジトリに入れません。公開するときはリリースに添付します。
 - 撮った映像は .build/manual/ に残ります。`node manual.mjs mix` は撮り直さずに、声とBGMだけを重ね直します。
@@ -116,9 +118,15 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 
 ## GitHubでの検査
 
-push と pull request のたびに、GitHub Actions（.github/workflows/check.yml）が build.py、版番号の照合、JavaScriptの構文検査を実行します。Foundryや dnd5eja が必要な audit.py、foundry-test.mjs、画面と操作の検査は、手元で実行してください。
+push と pull request のたびに、GitHub Actions（.github/workflows/check.yml）が次の検査を実行します。
 
-Dependabot（.github/dependabot.yml）は、この検査で使うGitHub Actionsの更新を月に1回、1つの pull request にまとめて出します。das-ja 自体には、ほかの依存パッケージはありません。
+- build.py、用語集、版番号の照合と、JavaScriptの構文検査
+- `python3 -m unittest`：test_build.py は訳文の検査がHTMLやスクリプトの混入、変数やリンクの違いを見逃さないこと、test_package.py はZIPの改変や版番号の不一致を見つけること、test_upstream.py は上流の差分の分類と通知を確かめます
+- `node --test compat.test.mjs`：compat.mjs が必要なときだけ補正することを、Foundryなしで確かめます
+
+手元でも同じコマンドで実行できます（先に `python3 upstream.py` が必要です）。Foundryや dnd5eja が必要な audit.py、foundry-test.mjs、画面と操作の検査は、手元で実行してください。
+
+Dependabot（.github/dependabot.yml）は、この検査で使うGitHub Actionsの更新を月に1回、1つの pull request にまとめて出します。公開から7日たっていない版は見送ります。脆弱性の修正は別の pull request にまとめ、予定日を待たずに出します（リポジトリの設定で Dependabot security updates を有効にしている場合）。das-ja 自体には、ほかの依存パッケージはありません。
 
 ## compat.mjs の補正
 

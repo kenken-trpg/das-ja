@@ -21,8 +21,8 @@ jobs:
         run: python3 upstream.py
       - name: 訳と原文の照合
         run: python3 build.py
-      - name: 上流更新の検知と通知の検査
-        run: python3 -m unittest test_upstream
+      - name: 検査プログラムと補正のテスト
+        run: python3 -m unittest && node --test compat.test.mjs
       - name: 用語集の同期確認
         run: python3 glossary.py --check
       - name: 版番号の照合
