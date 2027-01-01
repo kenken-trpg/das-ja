@@ -121,7 +121,7 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 push と pull request のたびに、GitHub Actions（.github/workflows/check.yml）が次の検査を実行します。
 
 - build.py、用語集、版番号の照合と、JavaScriptの構文検査
-- `python3 -m unittest`：test_build.py は訳文の検査がHTMLやスクリプトの混入、変数やリンクの違いを見逃さないこと、test_package.py はZIPの改変や版番号の不一致を見つけること、test_upstream.py は上流の差分の分類と通知を確かめます
+- `python3 -m unittest`：test_build.py は訳文の検査がHTMLやスクリプトの混入、変数やリンクの違いを見逃さないこと、test_package.py はZIPの改変や版番号の不一致を見つけること、test_upstream.py は上流の差分の分類と通知、test_fetch.py は原文の取得が手元の変更を上書きせず、不正な取得先を拒むことを確かめます
 - `node --test compat.test.mjs`：compat.mjs が必要なときだけ補正することを、Foundryなしで確かめます
 
 手元でも同じコマンドで実行できます（先に `python3 upstream.py` が必要です）。Foundryや dnd5eja が必要な audit.py、foundry-test.mjs、画面と操作の検査は、手元で実行してください。
