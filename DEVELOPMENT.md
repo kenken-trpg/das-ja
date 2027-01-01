@@ -106,10 +106,11 @@ Foundryで確認用ワールド das-ja-check を起動し、GMの画面を閉じ
 
 ## 使い方の画像と動画
 
-`node manual.mjs` は、MANUAL.md の画像（docs/images/）と、使い方の動画 das-ja-manual.mp4 を作り直します。起動の条件は画面表示の検査と同じです。動画には ffmpeg も必要です。`node manual.mjs pictures` は設定などの画面の画像だけ、`node manual.mjs video` は動画と操作場面の画像だけを作ります。ワールドが一時停止中なら、動画の撮影には `--resume` を付けます。
+`node manual.mjs` は、MANUAL.md の画像（docs/images/）と、使い方の動画 das-ja-manual.mp4 を作り直します。起動の条件は画面表示の検査と同じです。動画には ffmpeg と ffprobe も必要です。`node manual.mjs pictures` は設定などの画面の画像だけ、`node manual.mjs video` は動画と操作場面の画像だけを作ります。ワールドが一時停止中なら、動画の撮影には `--resume` を付けます。
 
 - 動画の場面は play-scenes.mjs のものを、押すボタンに枠を付けてゆっくり動かして撮ります。場面の選択、字幕、GMとプレイヤーのどちらの画面を使うかは manual.mjs にあります。場面は名前全体で指定します。
 - モジュール管理の画像には、das-ja とDASだけを写します。
+- 撮影済みの素材から作り直す場合は `node manual.mjs mix` を使います。完成したMP4には、導入や各操作に移動できるチャプターが入ります。`ffprobe -v error -show_chapters das-ja-manual.mp4` で開始時刻と見出しを確認できます。
 - 動画はリポジトリに入れません。公開するときはリリースに添付します。
 - 撮った映像は .build/manual/ に残ります。`node manual.mjs mix` は撮り直さずに、声とBGMだけを重ね直します。
 - 動画を作るには、先に声を .build/voice/ に用意します。`node manual.mjs narration` で読み上げる文を narration.jsonl に書き出し、1行ごとに `名前.wav` を作ります。場面の長さは声に合わせて延びます。英語の語は、読みどおりに読ませるためカナで書いています。
@@ -126,7 +127,7 @@ push と pull request のたびに、GitHub Actions（.github/workflows/check.ym
 
 手元でも同じコマンドで実行できます（先に `python3 upstream.py` が必要です）。Foundryや dnd5eja が必要な audit.py、foundry-test.mjs、画面と操作の検査は、手元で実行してください。
 
-Dependabot（.github/dependabot.yml）は、この検査で使うGitHub Actionsの更新を月に1回、1つの pull request にまとめて出します。公開から7日たっていない版は見送ります。脆弱性の修正は別の pull request にまとめ、予定日を待たずに出します（リポジトリの設定で Dependabot security updates を有効にしている場合）。das-ja 自体には、ほかの依存パッケージはありません。
+Dependabot（.github/dependabot.yml）は、この検査で使うGitHub Actionsの更新を毎週月曜の9時（日本時間）に確認します。マイナーとパッチの更新は1つの pull request にまとめ、メジャー更新は個別に確認します。公開から7日たっていない版は見送ります。脆弱性の修正は別の pull request にまとめ、予定日を待たずに出します（リポジトリの設定で Dependabot security updates を有効にしている場合）。das-ja 自体には、ほかの依存パッケージはありません。
 
 ## compat.mjs の補正
 

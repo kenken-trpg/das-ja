@@ -21,6 +21,15 @@ class TranslationTests(unittest.TestCase):
                   'javascript:alert(1)','JavaScript:alert(1)','訳 onclick = x','<svg/onload=x>']:
             self.assertIsNotNone(fault('Text',t),t)
 
+    def test_markup_order_and_residual_syntax(self):
+        for source,translation in [
+            ('<b><i>Text</i></b>','<i><b>訳</b></i>'),
+            ('<legacy Text','<different 訳'),
+        ]:
+            with self.subTest(source=source):
+                self.assertIsNotNone(fault(source,translation))
+        self.assertIsNone(fault('<b>{name}</b> hits {target}','{target}に<b>{name}</b>が命中'))
+
     def test_changed_attribute(self):
         self.assertIsNotNone(fault('<a href="https://a.example">x</a>','<a href="https://b.example">x</a>'))
         self.assertIsNotNone(fault('<b>x</b>','<b onclick="x()">x</b>'))

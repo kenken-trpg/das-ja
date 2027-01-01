@@ -1,22 +1,20 @@
-# The module itself has no dependencies: only the actions used by the checks are kept up to date.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    # Only two actions are used: once a month is enough. Security fixes do not wait for the schedule.
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
       time: "09:00"
       timezone: Asia/Tokyo
-    # Leave a new version a week, in case it is withdrawn. Security fixes are not held back.
     cooldown:
       default-days: 7
-    # One pull request a month for all of them, and one of its own for security fixes.
     groups:
-      actions:
+      actions-minor-patch:
         applies-to: version-updates
         patterns: ["*"]
+        update-types: [minor, patch]
       actions-security:
         applies-to: security-updates
         patterns: ["*"]
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3

@@ -14,6 +14,8 @@ def walk(d,fn):
 sources={p.parents[2].name:read(p) for p in sorted(Path('upstream').glob('*/module/lang/en.json'))}
 counts=collections.Counter()
 walk(sources,lambda s: counts.update([s]))
+latin=re.compile(r'[a-zA-Z]')
+markup=re.compile(r'</?[a-zA-Z][^>]*>')
 pattern=re.compile(r'\{[^{}]*\}|</?[a-zA-Z][^>]*>|&\w+;|https?://[^\s]+|\[\[.*?\]\]|\n')
 def mask(s):
     tokens=[]
@@ -33,7 +35,8 @@ def draft():
             mid=len(batch)//2
             return translate(batch[:mid])+translate(batch[mid:])
         return list(zip(batch,json.loads(result.stdout)))
-    todo=list(dict.fromkeys(mask(s)[0] for s,n in counts.most_common() if re.search('[a-zA-Z]',mask(s)[0]) and mask(s)[0] not in memory))
+    keys=(mask(s)[0] for s,_ in counts.most_common())
+    todo=list(dict.fromkeys(key for key in keys if latin.search(key) and key not in memory))
     with cache.open('a') as out, ThreadPoolExecutor(2) as pool:
         for pairs in pool.map(translate,[todo[i:i+8] for i in range(0,len(todo),8)]):
             for s,t in pairs:
@@ -45,8 +48,10 @@ terms=read('terms.json')
 def tokens(s): return collections.Counter(pattern.findall(s))
 # Markup outside the known tags, or a script: DAS puts some of these strings into the page as HTML.
 unsafe=re.compile(r'<[a-zA-Z/!?]|javascript:|\bon\w+\s*=',re.I)
-def references(s): return collections.Counter(re.findall(r'@[\w.]+',s))
-def placeholders(s): return collections.Counter(re.findall('[❶-❼]',s))
+reference_pattern=re.compile(r'@[\w.]+')
+placeholder_pattern=re.compile(r'[❶-❼]')
+def references(s): return collections.Counter(reference_pattern.findall(s))
+def placeholders(s): return collections.Counter(placeholder_pattern.findall(s))
 def render(s):
     key,parts=mask(s)
     t=terms.get(key,memory.get(key,key))
@@ -97,23 +102,33 @@ def localize(data):
 
 def fault(s,t):
     """What makes this translation unusable, if anything. The page may show it as HTML: no markup of its own."""
+    if s==t and (not s or s.strip()): return None
     if s and not t.strip(): return '訳が空です'
     if tokens(s)!=tokens(t): return '変数、タグ、URLが原文と違います'
+    if markup.findall(s)!=markup.findall(t): return 'HTMLタグの順序が原文と違います'
     if placeholders(s)!=placeholders(t): return '❶などの記号が原文と違います'
     if references(s)!=references(t): return '@で始まる参照が原文と違います'
-    if len(unsafe.findall(pattern.sub('',s)))!=len(unsafe.findall(pattern.sub('',t))): return '原文にないHTMLかスクリプトがあります'
+    if collections.Counter(unsafe.findall(pattern.sub('',s)))!=collections.Counter(unsafe.findall(pattern.sub('',t))): return '原文にないHTMLかスクリプトがあります'
 
 def check(s,t,path=''):
     """Compare two language files; return the strings left in English."""
-    if type(s)!=type(t): raise SystemExit(f'{path}: 原文と形が違います')
-    if isinstance(s,dict):
-        if s.keys()!=t.keys(): raise SystemExit(f'{path}: キーが原文と違います {sorted(s.keys()^t.keys())}')
-        return {p:v for k in s for p,v in check(s[k],t[k],path+'.'+k).items()}
-    if isinstance(s,str):
-        if problem:=fault(s,t): raise SystemExit(f'{path}: {problem}')
-        return {path:s} if s==t and re.search('[a-zA-Z]',mask(s)[0]) else {}
-    if s!=t: raise SystemExit(f'{path}: 原文と値が違います')
-    return {}
+    unchanged={}
+
+    def visit(s,t,path):
+        if type(s)!=type(t): raise SystemExit(f'{path}: 原文と形が違います')
+        if isinstance(s,dict):
+            if s.keys()!=t.keys(): raise SystemExit(f'{path}: キーが原文と違います {sorted(s.keys()^t.keys())}')
+            for key in s:
+                visit(s[key],t[key],path+'.'+key)
+        elif isinstance(s,str):
+            if problem:=fault(s,t): raise SystemExit(f'{path}: {problem}')
+            if s==t and latin.search(mask(s)[0]):
+                unchanged[path]=s
+        elif s!=t:
+            raise SystemExit(f'{path}: 原文と値が違います')
+
+    visit(s,t,path)
+    return unchanged
 
 def main():
     if len(sources)!=6: raise SystemExit('upstream/ に6モジュールがありません。python3 upstream.py を実行してください')

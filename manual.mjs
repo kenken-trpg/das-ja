@@ -106,6 +106,19 @@ const cards=()=>[
   ['02-language',6,title('2. 表示言語を日本語にする')+picture('language')],
   ['03-modules',6,title('3. ワールドで有効にする')+picture('modules')],
   ['04-settings',6,title('DASの設定が日本語になります')+picture('settings')]];
+const chapterTitles={
+  '00-title':'はじめに',
+  '01-install':'導入する',
+  '02-language':'表示言語を日本語にする',
+  '03-modules':'ワールドで有効にする',
+  '04-settings':'DASの設定',
+  '05-reaction':'機会攻撃',
+  '06-shield':'《シールド》',
+  '06b-damage':'GMによるダメージの確認',
+  '07-rest':'小休憩とスロットの回復',
+  '08-trade':'取引',
+  '09-end':'困ったときは'
+};
 const last=['09-end',6,title('困ったときは')+'<div>使い方と注意点は README と MANUAL にあります<br>誤訳や表示の崩れは GitHub の Issues へお願いします</div><div style="font:26px monospace">github.com/kenken-trpg/das-ja</div>'];
 
 async function video(page){
@@ -143,12 +156,14 @@ async function mix(){
   const card=([voice,least],i)=>part(voice,least,(seconds,file)=>
     ['-loop','1','-framerate','30','-t',String(seconds),'-i',path.join(temp,`card${i}.png`),'-vf',same,...code,file]);
   cards().forEach(card);
+  const framesByUser=new Map([...new Set(scenes.map(scene=>scene[5]))].map(who=>[
+    who,fs.readdirSync(path.join(dir,who)).map(f=>parseInt(f)).sort((a,b)=>a-b)
+  ]));
   scenes.forEach(([name,,still,at,voice,who],i)=>{
     const {from,to}=cuts.find(c=>c.name===name) ?? (()=>{ throw new Error(`「${name}」が撮影されていません`); })();
-    const frames=fs.readdirSync(path.join(dir,who)).map(f=>parseInt(f)).sort((a,b)=>a-b);
-    const mine=frames.filter(t=>t>=from && t<=to);
+    const mine=framesByUser.get(who).filter(t=>t>=from && t<=to);
     if(!mine.length) throw new Error(`「${name}」の映像がありません`);
-    if(still) ffmpeg(['-i',path.join(dir,who,mine.findLast(t=>t<=from+(to-from)*at)+'.jpg'),'-vf','scale=1200:-2','-q:v','3',path.join(images,still+'.jpg')]);
+    if(still) ffmpeg(['-i',path.join(dir,who,(mine.findLast(t=>t<=from+(to-from)*at) ?? mine[0])+'.jpg'),'-vf','scale=1200:-2','-q:v','3',path.join(images,still+'.jpg')]);
     part(voice,(to-mine[0])/1000+1,(seconds,file)=>{
       const line=(t,s)=>`file '${path.resolve(dir,who,t+'.jpg')}'\nduration ${s}\n`, end=mine[0]+seconds*1000;
       const list=path.join(temp,`list${i}.txt`);
@@ -167,13 +182,21 @@ async function mix(){
   let start=0;
   const delays=parts.map((p,i)=>{ const ms=Math.round((start+LEAD)*1000); start+=p.seconds;
     return `[${i+2}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-18:TP=-2,aresample=48000,adelay=${ms}:all=1,apad[v${i}]`; });
+  const chapters=path.join(temp,'chapters.ffmetadata');
+  let chapterEnd=0;
+  const chapterData=parts.map(({voice,seconds})=>{
+    const chapterStart=Math.round(chapterEnd*1000);
+    chapterEnd+=seconds;
+    return ['[CHAPTER]','TIMEBASE=1/1000',`START=${chapterStart}`,`END=${Math.round(chapterEnd*1000)}`,`title=${chapterTitles[voice]}`].join('\n');
+  });
+  fs.writeFileSync(chapters,[';FFMETADATA1',...chapterData,''].join('\n'));
   ffmpeg(['-f','concat','-safe','0','-i',path.join(temp,'all.txt'),'-stream_loop','-1','-i',music,
-    ...parts.flatMap(p=>['-i',path.join(voices,p.voice+'.wav')]),'-filter_complex',[...delays,
+    ...parts.flatMap(p=>['-i',path.join(voices,p.voice+'.wav')]),'-f','ffmetadata','-i',chapters,'-filter_complex',[...delays,
       `${parts.map((_,i)=>`[v${i}]`).join('')}amix=inputs=${n}:normalize=0,atrim=0:${total},asplit=2[voice][key]`,
       `[1:a]aresample=48000,volume=0.2,atrim=0:${total},afade=t=in:d=1.5,afade=t=out:st=${total-3}:d=3[bed]`,
       '[bed][key]sidechaincompress=threshold=0.02:ratio=20:attack=20:release=400[ducked]',
       '[voice][ducked]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]'].join(';'),
-    '-map','0:v','-map','[a]','-c:v','copy','-c:a','aac','-b:a','160k','-t',String(total),'-movflags','+faststart',movie]);
+    '-map','0:v','-map','[a]','-map_chapters',String(n+2),'-c:v','copy','-c:a','aac','-b:a','160k','-t',String(total),'-movflags','+faststart',movie]);
   fs.writeFileSync(path.join(temp,'parts.json'),JSON.stringify(parts,null,1));
   console.log(`${movie} を作りました（${total.toFixed(1)}秒）`);
 }
