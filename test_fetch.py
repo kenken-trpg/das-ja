@@ -34,6 +34,22 @@ class FetchTest(unittest.TestCase):
         self.assertEqual((self.root/'en.json').read_text(),'{"mine":1}')
         self.assertEqual(self.git('rev-parse','HEAD'),self.head)
 
+    def test_linked_destination(self):
+        Path('upstream/linked').symlink_to(self.root.resolve(),target_is_directory=True)
+        with patch.object(upstream,'git') as git:
+            with self.assertRaisesRegex(SystemExit,'シンボリックリンク'):
+                upstream.fetch(('linked',{'commit':self.head}))
+            git.assert_not_called()
+
+    def test_nonempty_destination(self):
+        directory=Path('upstream/local')
+        directory.mkdir()
+        (directory/'notes').write_text('mine')
+        with self.assertRaisesRegex(SystemExit,'空ではありません'):
+            upstream.fetch(('local',{'commit':self.head}))
+        self.assertFalse((directory/'.git').exists())
+        self.assertEqual((directory/'notes').read_text(),'mine')
+
     def test_invalid_source(self):
         with patch.object(upstream,'git') as git:
             for name,commit in (('../outside','0'*40),('das-core','main'),('das-core','--upload-pack=x'),('das-core','0'*39)):

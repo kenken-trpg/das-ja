@@ -10,10 +10,10 @@ const english=JSON.parse(fs.readFileSync('upstream/darsh-loot/module/lang/en.jso
 function start({lang='ja',modules={}}){
   const styles=[], hooks={}, translations={};
   const game={i18n:{lang,translations},modules:new Map(Object.entries(modules))};
-  vm.runInNewContext(code,{game,Hooks:{on:(event,fn)=>{hooks[event]=fn;}},document:{createElement:()=>({}),head:{append:e=>styles.push(e)}}});
+  vm.runInNewContext(code,{game,Hooks:{on:(event,fn)=>{hooks[event]=fn;}},document:{getElementById:id=>styles.find(style=>style.id===id),createElement:()=>({}),head:{append:e=>styles.push(e)}}});
   assert.deepEqual(Object.keys(hooks),['i18nInit']);
   hooks.i18nInit();
-  return {styles,translations,game};
+  return {styles,translations,game,init:hooks.i18nInit};
 }
 
 test('日本語以外では何もしない',()=>{
@@ -48,4 +48,12 @@ test('罠の文言3件は、上流に残る prototype のキーと一致する',
   assert.deepEqual(Object.keys(translations).sort(),keys(english).filter(k=>/(^|\.)prototype(\.|$)/.test(k)).sort());
   assert.equal(styles.length,1);
   assert.match(styles[0].textContent,/^\.dlo-rewards \.dlo-rw-section h3/);
+});
+
+test('再初期化時は罠の訳を復元し、XPのスタイルを重複させない',()=>{
+  const {styles,translations,init}=start({modules:{'darsh-loot':{active:true}}});
+  delete translations['DLO.TrapExport.Kind.prototype'];
+  init();
+  assert.equal(translations['DLO.TrapExport.Kind.prototype'],'罠アクター');
+  assert.equal(styles.length,1);
 });

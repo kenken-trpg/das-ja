@@ -45,13 +45,13 @@ def draft():
             out.flush()
 if __name__=='__main__' and '--translate' in sys.argv: draft()
 terms=read('terms.json')
-def tokens(s): return collections.Counter(pattern.findall(s))
+def tokens(s): return sorted(pattern.findall(s))
 # Markup outside the known tags, or a script: DAS puts some of these strings into the page as HTML.
 unsafe=re.compile(r'<[a-zA-Z/!?]|javascript:|\bon\w+\s*=',re.I)
 reference_pattern=re.compile(r'@[\w.]+')
 placeholder_pattern=re.compile(r'[❶-❼]')
-def references(s): return collections.Counter(reference_pattern.findall(s))
-def placeholders(s): return collections.Counter(placeholder_pattern.findall(s))
+def references(s): return sorted(reference_pattern.findall(s))
+def placeholders(s): return sorted(placeholder_pattern.findall(s))
 def render(s):
     key,parts=mask(s)
     t=terms.get(key,memory.get(key,key))
@@ -108,7 +108,7 @@ def fault(s,t):
     if markup.findall(s)!=markup.findall(t): return 'HTMLタグの順序が原文と違います'
     if placeholders(s)!=placeholders(t): return '❶などの記号が原文と違います'
     if references(s)!=references(t): return '@で始まる参照が原文と違います'
-    if collections.Counter(unsafe.findall(pattern.sub('',s)))!=collections.Counter(unsafe.findall(pattern.sub('',t))): return '原文にないHTMLかスクリプトがあります'
+    if sorted(unsafe.findall(pattern.sub('',s)))!=sorted(unsafe.findall(pattern.sub('',t))): return '原文にないHTMLかスクリプトがあります'
 
 def check(s,t,path=''):
     """Compare two language files; return the strings left in English."""

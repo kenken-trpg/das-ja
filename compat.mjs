@@ -14,6 +14,7 @@ Hooks.on("i18nInit", () => {
   });
   // Temporary: Loot & Trade 0.29.1 draws the XP window headings dark on dark red in the dark theme.
   // Remove once upstream fixes .dlo-rw-section h3 (see DEVELOPMENT.md).
+  if (document.getElementById("das-ja-xp-headings")) return;
   const style = document.createElement("style");
   style.id = "das-ja-xp-headings";
   style.textContent = ".dlo-rewards .dlo-rw-section h3, .dlo-rewards .dlo-rw-section h3 i { color: #fff; }";

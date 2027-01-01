@@ -149,9 +149,11 @@ async function mix(){
   const code=['-an','-r','30','-c:v','libx264','-crf','23','-preset','medium','-pix_fmt','yuv420p','-color_range','tv'];
   const parts=[], jobs=[];
   const part=(voice,least,make)=>{
-    const seconds=Math.ceil(Math.max(least,LEAD+lengthOf(path.join(voices,voice+'.wav'))+REST)*30)/30, file=path.join(temp,voice+'.mp4');
+    const duration=lengthOf(path.join(voices,voice+'.wav'));
+    const seconds=Math.ceil(Math.max(least,LEAD+duration+REST)*30)/30;
+    const file=path.join(temp,voice+'.mp4');
     jobs.push(make(seconds,file));
-    parts.push({voice,seconds,file});
+    parts.push({voice,seconds,file,duration});
   };
   const card=([voice,least],i)=>part(voice,least,(seconds,file)=>
     ['-loop','1','-framerate','30','-t',String(seconds),'-i',path.join(temp,`card${i}.png`),'-vf',same,...code,file]);
@@ -179,7 +181,17 @@ async function mix(){
   bgm(music);
   // The voices one after the other; the music under them steps back while they speak.
   const total=parts.reduce((sum,p)=>sum+p.seconds,0), n=parts.length;
+  const subtitles=path.join(temp,'narration.srt');
+  const timestamp=seconds=>new Date(Math.round(seconds*1000)).toISOString().slice(11,23).replace('.',',');
   let start=0;
+  const cues=parts.map(({voice,seconds,duration},index)=>{
+    const from=start+LEAD;
+    start+=seconds;
+    const text=lines[voice].replace(/。(?=.)/g,'。\n');
+    return [index+1,timestamp(from)+' --> '+timestamp(from+duration),text,''].join('\n');
+  });
+  fs.writeFileSync(subtitles,cues.join('\n'));
+  start=0;
   const delays=parts.map((p,i)=>{ const ms=Math.round((start+LEAD)*1000); start+=p.seconds;
     return `[${i+2}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-18:TP=-2,aresample=48000,adelay=${ms}:all=1,apad[v${i}]`; });
   const chapters=path.join(temp,'chapters.ffmetadata');
@@ -190,13 +202,17 @@ async function mix(){
     return ['[CHAPTER]','TIMEBASE=1/1000',`START=${chapterStart}`,`END=${Math.round(chapterEnd*1000)}`,`title=${chapterTitles[voice]}`].join('\n');
   });
   fs.writeFileSync(chapters,[';FFMETADATA1',...chapterData,''].join('\n'));
+  const output=path.join(temp,movie);
   ffmpeg(['-f','concat','-safe','0','-i',path.join(temp,'all.txt'),'-stream_loop','-1','-i',music,
-    ...parts.flatMap(p=>['-i',path.join(voices,p.voice+'.wav')]),'-f','ffmetadata','-i',chapters,'-filter_complex',[...delays,
+    ...parts.flatMap(p=>['-i',path.join(voices,p.voice+'.wav')]),'-f','ffmetadata','-i',chapters,'-i',subtitles,'-filter_complex',[...delays,
       `${parts.map((_,i)=>`[v${i}]`).join('')}amix=inputs=${n}:normalize=0,atrim=0:${total},asplit=2[voice][key]`,
       `[1:a]aresample=48000,volume=0.2,atrim=0:${total},afade=t=in:d=1.5,afade=t=out:st=${total-3}:d=3[bed]`,
       '[bed][key]sidechaincompress=threshold=0.02:ratio=20:attack=20:release=400[ducked]',
       '[voice][ducked]amix=inputs=2:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]'].join(';'),
-    '-map','0:v','-map','[a]','-map_chapters',String(n+2),'-c:v','copy','-c:a','aac','-b:a','160k','-t',String(total),'-movflags','+faststart',movie]);
+    '-map','0:v','-map','[a]','-map_chapters',String(n+2),
+    '-map',String(n+3)+':s','-c:s','mov_text','-metadata:s:s:0','language=jpn','-disposition:s:0','0',
+    '-c:v','copy','-c:a','aac','-b:a','160k','-t',String(total),'-movflags','+faststart',output]);
+  fs.renameSync(output,movie);
   fs.writeFileSync(path.join(temp,'parts.json'),JSON.stringify(parts,null,1));
   console.log(`${movie} を作りました（${total.toFixed(1)}秒）`);
 }

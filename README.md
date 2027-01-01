@@ -4,7 +4,7 @@ Foundry VTT用モジュール [Darshyne’s Automation Suite](https://darshyne.g
 
 設定、戦闘中の確認画面、チャット、通知、更新履歴などの文言を日本語にします。DAS本体は含みません。
 
-画像つきの手順は[使い方](https://github.com/kenken-trpg/das-ja/blob/master/MANUAL.md)にあります。
+画像つきの手順は[使い方](https://github.com/kenken-trpg/das-ja/blob/master/MANUAL.md)にあります。[動画で導入と操作を見る](https://www.youtube.com/watch?v=gu3JnxX-gJ0)（約1分50秒）。
 
 [日英対照用語集](https://github.com/kenken-trpg/das-ja/blob/master/GLOSSARY.md)で、英語の設定名や操作ボタンに対応する日本語を調べられます。
 
